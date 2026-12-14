@@ -3,31 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1129">
 <title>Kiri</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..700&family=Onest:wght@400..800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0E1116;--card:#171B22;--card2:#1F242D;--line:#2A303A;--text:#EEF1F4;--hint:#8A93A0;--acc:#C6F35E;--acc-ink:#13170A;--acc-txt:#C6F35E}
-[data-theme=light]{--bg:#F3F4EF;--card:#FFFFFF;--card2:#ECEEE7;--line:#E0E3DA;--text:#15181D;--hint:#6B7280;--acc:#B4EA45;--acc-ink:#13170A;--acc-txt:#3D7A0A}
+:root{--bg:#0F1129;--card:rgba(30,32,72,.5);--line:rgba(196,186,255,.13);--text:#EEEBFF;--hint:#A09FC8;--moon:#F4F0FF;--lav:#A896FF;
+  --serif:"Literata",Georgia,serif;--sans:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-main{max-width:520px;margin:0 auto;padding:36px 16px calc(24px + env(safe-area-inset-bottom))}
-.logo{font-size:44px;font-weight:900;letter-spacing:-.05em;line-height:1}
-.logo span{color:var(--acc-txt)}
-.sub{color:var(--hint);margin:8px 0 28px}
-a.app{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:16px;margin-bottom:10px;color:inherit;text-decoration:none}
-a.app:active{transform:scale(.99)}
-.ico{width:52px;height:52px;border-radius:16px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-size:26px;flex:none}
-.t{font-weight:700;font-size:17px}
+html{background:var(--bg)}
+html,body{margin:0;color:var(--text);font:15px/1.45 var(--sans);min-height:100vh}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(130% 60% at 70% -8%,#2A2466 0%,rgba(42,36,102,0) 62%),linear-gradient(180deg,#0F1129 0%,#13143A 58%,#0E1530 100%)}
+.sky i{position:absolute;border-radius:50%;will-change:transform}
+.sky .m1{width:170vw;height:44vh;left:-45vw;bottom:-6vh;background:radial-gradient(closest-side,rgba(120,217,201,.30),rgba(120,217,201,0));animation:d1 70s ease-in-out infinite alternate}
+.sky .m2{width:150vw;height:34vh;left:-10vw;bottom:14vh;background:radial-gradient(closest-side,rgba(168,150,255,.34),rgba(168,150,255,0));animation:d2 90s ease-in-out infinite alternate}
+.sky .m3{width:110vw;height:22vh;right:-40vw;bottom:30vh;background:radial-gradient(closest-side,rgba(243,169,207,.24),rgba(243,169,207,0));animation:d3 80s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate3d(22vw,-3vh,0) scale(1.08)}}
+@keyframes d2{to{transform:translate3d(-18vw,2vh,0) scale(1.12,.92)}}
+@keyframes d3{to{transform:translate3d(-30vw,-2vh,0)}}
+main{position:relative;max-width:520px;margin:0 auto;padding:40px 18px calc(24px + env(safe-area-inset-bottom))}
+.moonmark{position:absolute;right:6px;top:8px;width:150px;height:150px;animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{transform:translateY(18px);opacity:0}}
+.logo{position:relative;font-family:var(--serif);font-size:54px;font-weight:600;letter-spacing:-.035em;line-height:1}
+.logo span{color:var(--moon);text-shadow:0 0 14px rgba(190,175,255,.95),0 0 30px rgba(168,150,255,.6)}
+.sub{position:relative;color:var(--hint);margin:10px 0 64px;max-width:15em}
+a.app{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:10px;color:inherit;text-decoration:none;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);transition:transform .12s ease-out}
+a.app:active{transform:scale(.985)}
+a.app:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+.ico{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 24px/1 var(--serif);color:#15123A;
+  background:radial-gradient(circle at 36% 32%,#FFFFFF 0%,#EDE7FF 45%,#C9BCFF 100%);box-shadow:0 0 0 5px rgba(168,150,255,.12),0 6px 22px rgba(140,120,255,.4)}
+.t{font-family:var(--serif);font-weight:600;font-size:19px}
 .d{color:var(--hint);font-size:13.5px}
 .go{margin-left:auto;color:var(--hint);font-size:22px}
-.soon{border:1.5px dashed var(--line);border-radius:20px;padding:16px;color:var(--hint);font-size:13.5px;text-align:center;margin-top:14px}
+.soon{border:1px dashed var(--line);border-radius:22px;padding:16px;color:var(--hint);font-size:13.5px;text-align:center;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.sky i,.moonmark{animation:none}}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i class="m1"></i><i class="m2"></i><i class="m3"></i></div>
 <main>
+  <svg class="moonmark" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <radialGradient id="g" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EFE9FF"/><stop offset="1" stop-color="#C4B6FF"/></radialGradient>
+      <radialGradient id="gl"><stop offset=".4" stop-color="#B9A8FF" stop-opacity=".5"/><stop offset="1" stop-color="#B9A8FF" stop-opacity="0"/></radialGradient>
+      <linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#F3A9CF" stop-opacity="0"/><stop offset=".45" stop-color="#E9DFFF" stop-opacity=".8"/><stop offset=".7" stop-color="#78D9C9" stop-opacity=".5"/><stop offset="1" stop-color="#78D9C9" stop-opacity="0"/></linearGradient>
+      <filter id="s" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="2.4"/></filter>
+    </defs>
+    <circle cx="50" cy="50" r="50" fill="url(#gl)"/>
+    <circle cx="50" cy="50" r="30" fill="url(#g)"/>
+    <ellipse cx="44" cy="62" rx="56" ry="5" fill="url(#b)" filter="url(#s)"/>
+  </svg>
   <div class="logo">Kiri<span>.</span></div>
-  <div class="sub">Маленькие полезные штуки — прямо в Телеграме</div>
+  <div class="sub">Маленькие полезные штуки прямо в Телеграме</div>
 
   <a class="app" href="pocket/">
     <div class="ico">₽</div>
@@ -42,11 +72,9 @@ a.app:active{transform:scale(.99)}
 const APPS = { pocket: 'pocket/' };
 const tg = window.Telegram && window.Telegram.WebApp;
 (function(){
-  const dark = !tg || !tg.initData || tg.colorScheme !== 'light';
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   if(!tg || !tg.initData) return;
   try{ tg.ready(); tg.expand(); }catch(e){}
-  try{ if(tg.isVersionAtLeast('6.1')){ const bg = dark ? '#0E1116' : '#F3F4EF'; tg.setHeaderColor(bg); tg.setBackgroundColor(bg); tg.BackButton.hide(); } }catch(e){}
+  try{ if(tg.isVersionAtLeast('6.1')){ const bg = '#0F1129'; tg.setHeaderColor(bg); tg.setBackgroundColor(bg); if(tg.isVersionAtLeast('7.10')) tg.setBottomBarColor(bg); tg.BackButton.hide(); } }catch(e){}
   // Прямая ссылка на конкретное приложение: открываем его сразу, минуя меню.
   const sp = tg.initDataUnsafe && tg.initDataUnsafe.start_param;
   if(sp && APPS[sp] && !sessionStorage.getItem('kiri_started')){ sessionStorage.setItem('kiri_started','1'); location.replace(APPS[sp]); }

@@ -3,71 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1129">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..700&family=Onest:wght@400..800&display=swap" rel="stylesheet">
 <title>Pocket · Kiri</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
-  --bg:#0E1116;--card:#171B22;--card2:#1F242D;--line:#2A303A;--text:#EEF1F4;--hint:#8A93A0;
-  --acc:#C6F35E;--acc-ink:#13170A;--acc-soft:rgba(198,243,94,.14);--bad:#FF6B5E;--bad-soft:rgba(255,107,94,.14);
-  --warn:#FFB547;--warn-soft:rgba(255,181,71,.14);--good:#7EE0A1;
-  --r:18px;
-}
-[data-theme=light]{
-  --bg:#F3F4EF;--card:#FFFFFF;--card2:#ECEEE7;--line:#E0E3DA;--text:#15181D;--hint:#6B7280;
-  --acc:#B4EA45;--acc-ink:#13170A;--acc-soft:rgba(120,170,20,.14);--bad:#E0473A;--bad-soft:rgba(224,71,58,.1);
-  --warn:#C77800;--warn-soft:rgba(199,120,0,.1);--good:#1F9D55;
+  --bg:#0F1129;--sheet:#181A3D;
+  --card:rgba(30,32,72,.52);--card2:rgba(214,206,255,.07);--line:rgba(196,186,255,.13);
+  --text:#EEEBFF;--hint:#A09FC8;
+  --moon:#F4F0FF;--lav:#A896FF;--rose:#F3A9CF;--sea:#78D9C9;
+  --acc:#A896FF;--acc-ink:#15123A;--acc-soft:rgba(168,150,255,.15);
+  --bad:#FF93A8;--bad-soft:rgba(255,147,168,.13);
+  --warn:#F4C27F;--warn-soft:rgba(244,194,127,.12);--good:#7FDCCC;
+  --serif:"Literata",Georgia,"Times New Roman",serif;
+  --sans:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --r:20px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-body{min-height:100vh}
+html{background:var(--bg)}
+html,body{margin:0;color:var(--text);font:15px/1.45 var(--sans)}
+body{min-height:100vh;background:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
-.num,.big,.amt{font-variant-numeric:tabular-nums}
-#app{max-width:520px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
-h1{font-size:26px;margin:4px 0 14px;letter-spacing:-.02em}
-h2{font-size:22px;margin:6px 0 6px;letter-spacing:-.01em}
-h3{font-size:13px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.06em;margin:22px 2px 8px}
+:focus-visible{outline:2px solid var(--lav);outline-offset:2px;border-radius:10px}
+.num,.big,.amt{font-variant-numeric:tabular-nums lining-nums}
+#app{position:relative;max-width:520px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
+
+/* небо: туман медленно плывёт, без точек и зерна */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(130% 60% at 70% -8%,#2A2466 0%,rgba(42,36,102,0) 62%),linear-gradient(180deg,#0F1129 0%,#13143A 58%,#0E1530 100%)}
+.sky i{position:absolute;border-radius:50%;will-change:transform}
+.sky .m1{width:170vw;height:44vh;left:-45vw;bottom:-6vh;background:radial-gradient(closest-side,rgba(120,217,201,.30),rgba(120,217,201,0));animation:drift1 70s ease-in-out infinite alternate}
+.sky .m2{width:150vw;height:34vh;left:-10vw;bottom:14vh;background:radial-gradient(closest-side,rgba(168,150,255,.34),rgba(168,150,255,0));animation:drift2 90s ease-in-out infinite alternate}
+.sky .m3{width:110vw;height:22vh;right:-40vw;bottom:30vh;background:radial-gradient(closest-side,rgba(243,169,207,.24),rgba(243,169,207,0));animation:drift3 80s ease-in-out infinite alternate}
+.sky .m4{width:120vw;height:8vh;left:-10vw;bottom:36vh;background:radial-gradient(closest-side,rgba(230,222,255,.16),rgba(230,222,255,0));animation:drift2 110s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate3d(22vw,-3vh,0) scale(1.08)}}
+@keyframes drift2{to{transform:translate3d(-18vw,2vh,0) scale(1.12,.92)}}
+@keyframes drift3{to{transform:translate3d(-30vw,-2vh,0)}}
+
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
+h1{font-size:28px;margin:4px 0 14px}
+h2{font-size:23px;margin:6px 0 6px;line-height:1.2}
+h3{font-size:14px;font-weight:600;color:var(--hint);margin:24px 2px 8px}
 .hint{color:var(--hint);font-size:13.5px}
 .row{display:flex;align-items:center;gap:10px}
 .sp{flex:1}
-.card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
-.btn{display:block;width:100%;background:var(--acc);color:var(--acc-ink);font-weight:700;border-radius:14px;padding:14px;text-align:center;font-size:16px}
-.btn.ghost{background:var(--card2);color:var(--text);font-weight:600}
-.btn.bad{background:var(--bad-soft);color:var(--bad)}
-.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:14px;border-radius:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.btn{display:block;width:100%;background:var(--moon);color:var(--acc-ink);font-weight:700;border-radius:16px;padding:14px;text-align:center;font-size:16px;box-shadow:0 8px 28px rgba(168,150,255,.28);transition:transform .12s ease-out}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--card2);color:var(--text);font-weight:600;box-shadow:none}
+.btn.bad{background:var(--bad-soft);color:var(--bad);box-shadow:none}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:14px;border-radius:12px}
 .btn:disabled{opacity:.4}
-.link{color:var(--acc);font-weight:600;font-size:14px}
-[data-theme=light] .link{color:#3D7A0A}
+.link{color:var(--lav);font-weight:600;font-size:14px}
 
-/* hero */
-.hero{background:var(--acc);color:var(--acc-ink);border-radius:24px;padding:18px 18px 16px;margin-bottom:12px;position:relative;overflow:hidden}
-.hero.over{background:var(--bad);color:#fff}
-.hero-top{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;opacity:.85}
-.pill{background:rgba(0,0,0,.12);border-radius:99px;padding:3px 10px;font-size:12.5px}
-.big{font-size:46px;font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:8px 0 4px}
-.hero-sub{font-size:14px;opacity:.85}
-.bar{height:8px;background:rgba(0,0,0,.14);border-radius:99px;overflow:hidden;margin:14px 0 8px}
-.bar i{display:block;height:100%;background:currentColor;border-radius:99px;opacity:.75}
-.hero-foot{display:flex;justify-content:space-between;font-size:12.5px;opacity:.8;gap:8px}
+/* главный экран: луна показывает, сколько денег на жизнь осталось */
+.hero{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:6px;padding:18px 18px 16px;margin:2px 0 14px;border-radius:28px;border:1px solid var(--line);
+  background:linear-gradient(165deg,rgba(168,150,255,.17) 0%,rgba(30,32,72,.45) 60%);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.hero.over{background:linear-gradient(165deg,rgba(255,147,168,.17) 0%,rgba(30,32,72,.45) 60%);border-color:rgba(255,147,168,.25)}
+.hero-top{grid-column:1;align-self:end;font-size:14px;color:var(--hint);font-weight:500}
+.pill{background:var(--card2);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--text)}
+.big{font-family:var(--serif);font-size:46px;font-weight:600;letter-spacing:-.025em;line-height:1;margin:14px 0 10px}
+.big small{font-size:.55em;font-weight:500;color:var(--hint);margin-left:4px}
+.hero .big{grid-column:1}
+.hero.over .big{color:var(--bad)}
+.hero-sub{grid-column:1 / -1;font-size:14px;opacity:.9}
+.hero .moon{grid-column:2;grid-row:1 / span 2;width:104px;height:104px;margin:-10px -8px 0 0}
+.hero-foot span:last-child{white-space:nowrap}
+.hero-foot{grid-column:1 / -1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--hint);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.moon{overflow:visible;display:block}
+.moon.rise{animation:rise 1.1s cubic-bezier(.2,.7,.2,1) both}
+.moon.rise .lit{animation:wane 1.4s .35s cubic-bezier(.3,.6,.2,1) both}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+@keyframes wane{from{opacity:.35}}
 
-/* quick line */
+/* быстрая строка */
 .quick{display:flex;gap:8px;margin-bottom:12px}
-.quick input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;outline:none;min-width:0}
-.quick input:focus{border-color:var(--acc)}
-.quick button{background:var(--card2);border-radius:14px;padding:0 16px;font-weight:700;font-size:20px}
+.quick input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;outline:none;min-width:0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.quick input::placeholder{color:var(--hint);opacity:.8}
+.quick input:focus{border-color:var(--lav);box-shadow:0 0 0 4px rgba(168,150,255,.14)}
+.quick button{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:0 17px;font-weight:700;font-size:19px;color:var(--moon)}
 
-/* alerts */
-.alert{border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
-.alert.warn{background:var(--warn-soft)}
-.alert.bad{background:var(--bad-soft)}
-.alert.acc{background:var(--acc-soft)}
+/* подсказки */
+.alert{border-radius:var(--r);padding:14px 16px;margin-bottom:10px;border:1px solid transparent}
+.alert.warn{background:var(--warn-soft);border-color:rgba(244,194,127,.18)}
+.alert.bad{background:var(--bad-soft);border-color:rgba(255,147,168,.2)}
+.alert.acc{background:var(--acc-soft);border-color:rgba(168,150,255,.2)}
 .alert b{display:block;margin-bottom:2px}
 
-/* lists */
+/* списки */
 .li{display:flex;align-items:center;gap:12px;padding:10px 0}
 .li+.li{border-top:1px solid var(--line)}
-.ico{width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:19px;flex:none}
+.ico{width:38px;height:38px;border-radius:13px;background:var(--card2);display:grid;place-items:center;font-size:19px;flex:none}
 .li .t{font-weight:600}
 .li .s{color:var(--hint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .mid{flex:1;min-width:0}
@@ -75,69 +105,72 @@ h3{font-size:13px;font-weight:600;color:var(--hint);text-transform:uppercase;let
 .amt.plus{color:var(--good)}
 .amt.save{color:var(--hint)}
 .pbar{height:6px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:6px}
-.pbar i{display:block;height:100%;background:var(--acc);border-radius:99px}
-.pbar i.over{background:var(--bad)}
-.pbar i.mid{background:var(--warn)}
+.pbar i{display:block;height:100%;background:var(--lav);border-radius:99px;box-shadow:0 0 10px rgba(168,150,255,.5)}
+.pbar i.over{background:var(--bad);box-shadow:none}
+.pbar i.mid{background:var(--warn);box-shadow:none}
 
-/* nav */
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
+/* навигация */
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,41,.74);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav .nv{display:flex;max-width:520px;width:100%}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--hint);padding:4px 0}
-nav button.on{color:var(--text)}
-nav button.on svg{stroke:var(--acc)}
-[data-theme=light] nav button.on svg{stroke:#3D7A0A}
+nav button.on{color:var(--moon)}
+nav button.on svg{stroke:var(--lav);filter:drop-shadow(0 0 6px rgba(168,150,255,.7))}
 nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.fab{position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;background:var(--acc);color:var(--acc-ink);font-size:30px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:6}
+.fab{position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,#FFFFFF 0%,#EDE7FF 45%,#C9BCFF 100%);color:var(--acc-ink);font-size:30px;font-weight:400;line-height:1;
+  box-shadow:0 0 0 6px rgba(168,150,255,.12),0 10px 34px rgba(140,120,255,.45);z-index:6;transition:transform .12s ease-out}
+.fab:active{transform:scale(.94)}
 
-/* forms */
+/* формы */
 label.f{display:block;margin:12px 0 0}
 label.f>span{display:block;font-size:13px;color:var(--hint);margin:0 0 6px 2px}
-.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;outline:none}
-.sheet .in{background:var(--card2)}
-.in:focus{border-color:var(--acc)}
+.in{width:100%;background:rgba(214,206,255,.06);border:1px solid var(--line);border-radius:13px;padding:12px 13px;outline:none}
+.in:focus{border-color:var(--lav);box-shadow:0 0 0 4px rgba(168,150,255,.14)}
+select.in{background-color:#1D1F47}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:2fr 1.2fr .8fr 34px;gap:8px;align-items:center}
-.seg{display:flex;background:var(--card2);border-radius:13px;padding:3px;gap:3px;margin:10px 0}
-.seg button{flex:1;padding:9px 4px;border-radius:10px;font-weight:600;font-size:14px;color:var(--hint)}
-.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.sheet .seg button.on{background:var(--bg)}
+.seg{display:flex;background:var(--card2);border-radius:14px;padding:3px;gap:3px;margin:10px 0}
+.seg button{flex:1;padding:9px 4px;border-radius:11px;font-weight:600;font-size:14px;color:var(--hint)}
+.seg button.on{background:rgba(168,150,255,.22);color:var(--moon)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chip{background:var(--card2);border-radius:99px;padding:7px 12px;font-size:13.5px;font-weight:600}
-.chip.on{background:var(--acc);color:var(--acc-ink)}
+.chip.on{background:var(--lav);color:var(--acc-ink)}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-.cat{background:var(--card2);border-radius:14px;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;text-align:center;border:2px solid transparent}
+.cat{background:var(--card2);border-radius:15px;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;text-align:center;border:1.5px solid transparent}
 .cat .e{font-size:22px}
-.cat.on{border-color:var(--acc);background:var(--acc-soft)}
-.amount-in{font-size:38px;font-weight:800;text-align:center;background:transparent;border:0;outline:none;width:100%;letter-spacing:-.02em;padding:6px 0}
-.x{width:34px;height:34px;border-radius:10px;background:var(--card2);color:var(--hint);font-size:18px}
+.cat.on{border-color:var(--lav);background:var(--acc-soft)}
+.amount-in{font-family:var(--serif);font-size:40px;font-weight:600;text-align:center;background:transparent;border:0;outline:none;width:100%;letter-spacing:-.02em;padding:6px 0}
+.x{width:34px;height:34px;border-radius:11px;background:var(--card2);color:var(--hint);font-size:18px}
 
-/* sheet */
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
-.sheet{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease-out}
+/* шторка */
+.ov{position:fixed;inset:0;background:rgba(7,8,22,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-bottom:0;width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .24s cubic-bezier(.2,.8,.2,1);box-shadow:0 -20px 60px rgba(0,0,0,.4)}
+.sheet .seg button.on{background:rgba(168,150,255,.26)}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
-@keyframes up{from{transform:translateY(30px);opacity:.6}}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
 @keyframes fade{from{opacity:0}}
-#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--moon);color:var(--acc-ink);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(140,120,255,.35)}
 #toast.on{opacity:1}
 
-/* wizard */
+/* мастер настройки */
 .wiz-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .steps{display:flex;gap:4px;flex:1}
 .steps i{flex:1;height:4px;border-radius:9px;background:var(--line)}
-.steps i.on{background:var(--acc)}
-.live{background:var(--acc-soft);border-radius:var(--r);padding:14px 16px;margin:14px 0}
-.live .n{font-size:28px;font-weight:800;letter-spacing:-.02em}
-.wiz-foot{position:sticky;bottom:0;padding:14px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
-.hello{text-align:center;padding:48px 4px 10px}
-.logo{font-size:44px;font-weight:900;letter-spacing:-.05em}
-.logo span{color:var(--acc)}
-[data-theme=light] .logo span{color:#3D7A0A}
+.steps i.on{background:var(--lav);box-shadow:0 0 8px rgba(168,150,255,.6)}
+.live{background:var(--acc-soft);border:1px solid rgba(168,150,255,.2);border-radius:var(--r);padding:14px 16px;margin:14px 0}
+.live .n{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:-.02em}
+.wiz-foot{position:sticky;bottom:0;padding:14px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(rgba(15,17,41,0),rgba(15,17,41,.7) 45%)}
+.hello{text-align:center;padding:20px 4px 10px}
+.hello .moon{width:168px;height:168px;margin:0 auto 6px}
+.logo{font-family:var(--serif);font-size:46px;font-weight:600;letter-spacing:-.03em;line-height:1.05}
+.logo span{color:var(--moon);text-shadow:0 0 14px rgba(190,175,255,.95),0 0 30px rgba(168,150,255,.6)}
+.byline{color:var(--hint);font-size:14px;margin-top:4px}
 
-/* stats */
+/* аналитика */
 .bars{display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px;position:relative}
-.bars .b{flex:1;background:var(--acc);border-radius:5px 5px 2px 2px;min-height:2px;opacity:.85}
-.bars .b.over{background:var(--bad)}
-.bars .ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--hint);opacity:.6}
+.bars .b{flex:1;background:linear-gradient(180deg,var(--lav),rgba(168,150,255,.35));border-radius:6px 6px 2px 2px;min-height:2px}
+.bars .b.over{background:linear-gradient(180deg,var(--bad),rgba(255,147,168,.35))}
+.bars .ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--hint);opacity:.55}
 .blabels{display:flex;gap:4px;font-size:10px;color:var(--hint);margin-top:4px}
 .blabels span{flex:1;text-align:center}
 .kv{display:flex;justify-content:space-between;padding:7px 0}
@@ -146,9 +179,23 @@ label.f>span{display:block;font-size:13px;color:var(--hint);margin:0 0 6px 2px}
 .empty{text-align:center;color:var(--hint);padding:26px 10px}
 .banner{font-size:12.5px;color:var(--hint);text-align:center;margin:-4px 0 10px}
 .dayh{font-size:13px;color:var(--hint);font-weight:600;margin:16px 2px 2px}
+
+@media (prefers-reduced-motion:reduce){
+  .sky i,.moon.rise,.moon.rise .lit{animation:none}
+  .ov,.sheet{animation:none}
+}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i class="m1"></i><i class="m2"></i><i class="m3"></i><i class="m4"></i></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="mLit" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EFE9FF"/><stop offset="1" stop-color="#C4B6FF"/></radialGradient>
+  <radialGradient id="mLitOver" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#FFF4F7"/><stop offset=".55" stop-color="#FFD9E3"/><stop offset="1" stop-color="#F59AB2"/></radialGradient>
+  <radialGradient id="mGlow"><stop offset=".45" stop-color="#B9A8FF" stop-opacity=".45"/><stop offset="1" stop-color="#B9A8FF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="mGlowOver"><stop offset=".45" stop-color="#FF9DB4" stop-opacity=".4"/><stop offset="1" stop-color="#FF9DB4" stop-opacity="0"/></radialGradient>
+  <linearGradient id="mBand" x1="0" x2="1"><stop offset="0" stop-color="#F3A9CF" stop-opacity="0"/><stop offset=".45" stop-color="#E9DFFF" stop-opacity=".75"/><stop offset=".7" stop-color="#78D9C9" stop-opacity=".45"/><stop offset="1" stop-color="#78D9C9" stop-opacity="0"/></linearGradient>
+  <filter id="mSoft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="2.6"/></filter>
+</defs></svg>
 <div id="app"></div>
 <div id="sheet-root"></div>
 <div id="toast"></div>
@@ -171,6 +218,20 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = s => { const v = parseFloat(String(s ?? '').replace(/\s/g,'').replace(',', '.').replace(/[^\d.\-]/g,'')); return isFinite(v) ? v : 0; };
 const sum = a => a.reduce((x,o)=>x + (+(o.a ?? o) || 0), 0);
+/* Луна: освещённая часть = доля денег на жизнь, которая ещё осталась (f от 0 до 1). Убывает справа налево, как настоящая. */
+function moonSVG(f, over, cls){
+  f = Math.max(0, Math.min(1, isFinite(f) ? f : 0));
+  const r = 34, c = 50, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0, o = over ? 'Over' : '';
+  const lit = f < .005 ? '' : `<path class="lit" transform="matrix(-1 0 0 1 100 0)" d="M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${c} ${c-r}Z" fill="url(#mLit${o})"/>`;
+  return `<svg class="moon ${cls||''}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="50" fill="url(#mGlow${o})"/>
+    <circle cx="50" cy="50" r="${r}" fill="rgba(168,150,255,.10)" stroke="rgba(214,206,255,.22)" stroke-width=".8"/>
+    ${lit}
+    <ellipse cx="46" cy="66" rx="52" ry="5.5" fill="url(#mBand)" filter="url(#mSoft)"/>
+  </svg>`;
+}
+let MOON_ROSE = false;
+function moneyBig(n){ const s = money(n); return s.replace(' ₽', '<small>₽</small>'); }
 function money(n){ const r = Math.round(n||0); return (r<0?'−':'') + Math.abs(r).toLocaleString('ru-RU') + ' ₽'; }
 function plural(n,f){ n=Math.abs(n)%100; const n1=n%10; if(n>10&&n<20) return f[2]; if(n1>1&&n1<5) return f[1]; if(n1===1) return f[0]; return f[2]; }
 const MG = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -392,17 +453,17 @@ function opView(o){
 function vHome(){
   const c = calc(), t = c.t, over = c.canToday < 0;
   const endTxt = c.P.monthMode ? 'до конца месяца' : `до ${fmtDay(c.P.end)}`;
-  const used = c.living>0 ? Math.min(100, Math.max(0, (c.spent/c.living)*100)) : 100;
   let sub;
   if(over) sub = c.tomorrowDaily!==null ? `Сверх лимита на ${money(-c.canToday)}. Завтра на день будет ${money(Math.max(0,c.tomorrowDaily))}` : `Сверх лимита на ${money(-c.canToday)}`;
   else sub = `Лимит на день ${money(Math.max(0,c.dailyToday))} · потрачено ${money(c.spentToday)}`;
   let h = '';
   if(!inTg) h += `<div class="banner">Открыто вне Телеграма — данные хранятся только в этом браузере</div>`;
+  const rise = !MOON_ROSE; MOON_ROSE = true;
   h += `<section class="hero ${over?'over':''}">
-    <div class="hero-top"><span>${over?'Сегодня перерасход':'Можно потратить сегодня'}</span><span class="pill">${fmtDay(t)}</span></div>
-    <div class="big">${money(over ? -c.canToday : c.canToday)}</div>
+    <div class="hero-top">${over?'Сегодня перерасход':'Можно потратить сегодня'}</div>
+    ${moonSVG(c.living>0 ? c.leftNow/c.living : 0, over, rise?'rise':'')}
+    <div class="big">${moneyBig(over ? -c.canToday : c.canToday)}</div>
     <div class="hero-sub">${sub}</div>
-    <div class="bar"><i style="width:${used}%"></i></div>
     <div class="hero-foot"><span>На жизнь ${endTxt}: ${money(c.leftNow)} из ${money(c.living)}</span><span>${c.daysLeft} ${plural(c.daysLeft,['день','дня','дней'])}</span></div>
   </section>
   <form class="quick" data-f="quick"><input id="q" placeholder="Например: кофе 250" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Записать">✓</button></form>`;
@@ -555,7 +616,7 @@ function vWizard(){
   return top + body + `<div class="wiz-foot"><button class="btn" data-a="wnext">${btnTxt}</button></div>`;
 }
 function wsHello(){
-  return `<div class="hello"><div class="logo">Pocket<span>.</span></div><div class="hint" style="font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:2px">by Kiri</div>
+  return `<div class="hello">${moonSVG(1,false,'rise')}<div class="logo">Pocket<span>.</span></div><div class="byline">от Kiri</div>
   <h2 style="margin-top:18px">Деньги до зарплаты — без сюрпризов</h2>
   <p class="hint">Четыре коротких вопроса: доход, обязательные платежи, копилка и траты на жизнь. Дальше я каждый день буду показывать, сколько можно потратить, чтобы дотянуть до зарплаты и при этом копить.</p>
   <p class="hint">Займёт пару минут. Всё можно поменять потом.</p></div>`;
@@ -876,9 +937,9 @@ function syncBack(){
 
 /* ================= Старт ================= */
 function applyTheme(){
-  const dark = !inTg || tg.colorScheme !== 'light';
+  const dark = true; // у Kiri одна, ночная тема
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  if(inTg && ver('6.1')){ const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); try{ tg.setHeaderColor(bg); tg.setBackgroundColor(bg); }catch(e){} }
+  if(inTg && ver('6.1')){ const bg = '#0F1129'; try{ tg.setHeaderColor(bg); tg.setBackgroundColor(bg); if(ver('7.10')) tg.setBottomBarColor(bg); }catch(e){} }
 }
 async function init(){
   if(tg){
