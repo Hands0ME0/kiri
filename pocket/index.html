@@ -15,6 +15,8 @@
   --acc:#161615;--acc-ink:#FFFFFF;
   --link:#1C6A46;--good:#17804B;--good-soft:#E7F1EA;
   --bad:#C4362B;--bad-soft:#FAEAE8;--warn:#A36100;--warn-soft:#F9F0E0;
+  --m1:#FFFDF6;--m2:#F3EEDD;--m3:#D9CFB0;--m-dark:rgba(22,22,21,.06);--m-rim:rgba(22,22,21,.14);--m-glow:rgba(214,196,140,.30);
+  --m1o:#FFF6F4;--m2o:#FBDCD6;--m3o:#EBA196;--m-glowo:rgba(235,140,125,.28);
 }
 [data-theme=dark]{
   --bg:#0F1011;--card:#18191B;--card2:#232427;--line:#2A2B2F;--sheet:#1B1C1F;--ov:rgba(0,0,0,.6);
@@ -22,6 +24,8 @@
   --acc:#ECECE8;--acc-ink:#0F1011;
   --link:#74CFA1;--good:#5CC48F;--good-soft:rgba(92,196,143,.11);
   --bad:#FF7265;--bad-soft:rgba(255,114,101,.12);--warn:#E3A645;--warn-soft:rgba(227,166,69,.12);
+  --m1:#FFFFFF;--m2:#EFE9FF;--m3:#C4B6FF;--m-dark:rgba(168,150,255,.08);--m-rim:rgba(214,206,255,.2);--m-glow:rgba(185,168,255,.32);
+  --m1o:#FFF4F7;--m2o:#FFD9E3;--m3o:#F59AB2;--m-glowo:rgba(255,157,180,.3);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
@@ -63,6 +67,15 @@ p{margin:8px 0}
 .big{font-size:46px;font-weight:700;letter-spacing:-.035em;line-height:1;margin:10px 0 14px}
 .big small{font-size:.5em;font-weight:600;color:var(--hint);margin-left:4px;letter-spacing:0}
 .hero.over .big{color:var(--bad)}
+.hero-head{display:flex;align-items:flex-start;gap:8px}
+.hero-head .sp{padding-top:2px}
+.hero .moon{width:96px;height:96px;margin:-8px -8px -6px 0}
+.moon{display:block;overflow:visible}
+.moon.rise{animation:rise 1s cubic-bezier(.2,.7,.2,1) both}
+.moon.rise .lit{animation:wane 1.3s .3s cubic-bezier(.3,.6,.2,1) both}
+@keyframes rise{from{transform:translateY(12px);opacity:0}}
+@keyframes wane{from{opacity:.3}}
+.hello-moon{width:120px;height:120px;margin:14px 0 -6px -10px}
 .meter{height:6px;background:var(--card2);border-radius:99px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--text);border-radius:99px}
 .meter i.over{background:var(--bad)}
@@ -229,10 +242,16 @@ details.gd .body p{margin:0 0 10px}
 .term+.term{border-top:1px solid var(--line)}
 .term b{display:block;margin-bottom:2px}
 
-@media (prefers-reduced-motion:reduce){.ov,.sheet{animation:none}}
+@media (prefers-reduced-motion:reduce){.ov,.sheet,.moon.rise,.moon.rise .lit{animation:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="mLit" cx="38%" cy="34%" r="75%"><stop offset="0" style="stop-color:var(--m1)"/><stop offset=".55" style="stop-color:var(--m2)"/><stop offset="1" style="stop-color:var(--m3)"/></radialGradient>
+  <radialGradient id="mLitOver" cx="38%" cy="34%" r="75%"><stop offset="0" style="stop-color:var(--m1o)"/><stop offset=".55" style="stop-color:var(--m2o)"/><stop offset="1" style="stop-color:var(--m3o)"/></radialGradient>
+  <radialGradient id="mGlow"><stop offset=".45" style="stop-color:var(--m-glow)"/><stop offset="1" style="stop-color:var(--m-glow);stop-opacity:0"/></radialGradient>
+  <radialGradient id="mGlowOver"><stop offset=".45" style="stop-color:var(--m-glowo)"/><stop offset="1" style="stop-color:var(--m-glowo);stop-opacity:0"/></radialGradient>
+</defs></svg>
 <div id="app"></div>
 <div id="sheet-root"></div>
 <div id="toast"></div>
@@ -308,6 +327,16 @@ const PATH = {
 const icon = (n, cls) => `<svg class="i ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${PATH[n]||PATH.box}</svg>`;
 const CAT_ICON = {food:'cart',cafe:'cup',transport:'bus',shop:'bag',fun:'ticket',health:'pill',other:'box'};
 const catIcon = c => icon(CAT_ICON[c && c.id] || 'box');
+/* Луна: освещённая часть = доля денег на жизнь, которая ещё осталась (f от 0 до 1). Убывает, как настоящая. */
+function moonSVG(f, over, cls){
+  f = Math.max(0, Math.min(1, isFinite(f) ? f : 0));
+  const r = 34, c = 50, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0, o = over ? 'Over' : '';
+  const lit = f < .005 ? '' : `<path class="lit" transform="matrix(-1 0 0 1 100 0)" d="M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${c} ${c-r}Z" fill="url(#mLit${o})"/>`;
+  return `<svg class="moon ${cls||''}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="50" fill="url(#mGlow${o})"/>
+    <circle cx="50" cy="50" r="${r}" style="fill:var(--m-dark);stroke:var(--m-rim)" stroke-width=".8"/>${lit}</svg>`;
+}
+let MOON_ROSE = false;
 
 /* ================= Данные ================= */
 const DEF_CATS = [
@@ -471,6 +500,7 @@ function calc(t){
 
 /* ================= Справка ================= */
 const HELP = {
+  moon:['Луна','Луна показывает, сколько денег на жизнь осталось до зарплаты. Полная — период только начался. Убывает по мере трат, как настоящая. Если стала розовой — сегодня потратили больше лимита.'],
   limit:['Можно потратить сегодня','Сколько можно потратить сегодня, чтобы денег на жизнь хватило до следующей зарплаты. Считается просто: оставшиеся деньги на жизнь делим на оставшиеся дни.\n\nПотратили меньше — завтра лимит вырастет. Потратили больше — завтра он уменьшится. Ничего не «сгорает».'],
   living:['Деньги на жизнь','То, что остаётся от дохода после обязательных платежей и копилки. Из этих денег вы платите за еду, транспорт, кафе, покупки — всё повседневное.'],
   bills:['Обязательные платежи','Регулярные расходы, которые нельзя пропустить: аренда, коммуналка, связь, кредит, подписки. Деньги на них откладываются заранее, поэтому в лимит на день они уже не входят.\n\nКогда заплатили — нажмите «Оплатил». Если сумма отличалась, впишите настоящую: разница учтётся.'],
@@ -562,9 +592,10 @@ function vHome(){
   h += `<div class="top"><div class="sp"><div class="d">Сегодня, ${fmtDay(t)}</div><div class="hint">${WD[t.getDay()]}</div></div>
     <button class="btn sm ghost" data-a="guide">${icon('book')}Как это работает</button></div>`;
   const daily = Math.max(0, c.dailyToday), pct = daily>0 ? Math.min(100, c.spentToday/daily*100) : (c.spentToday>0?100:0);
+  const rise = !MOON_ROSE; MOON_ROSE = true;
   h += `<section class="hero ${over?'over':''}">
-    <div class="lbl">${over?'Сегодня перерасход':'Можно потратить сегодня'}${qb('limit')}</div>
-    <div class="big">${moneyBig(over ? -c.canToday : c.canToday)}</div>
+    <div class="hero-head"><div class="sp"><div class="lbl">${over?'Сегодня перерасход':'Можно потратить сегодня'}${qb('limit')}</div>
+    <div class="big">${moneyBig(over ? -c.canToday : c.canToday)}</div></div>${moonSVG(c.living>0 ? c.leftNow/c.living : 0, over, rise?'rise':'')}</div>
     <div class="meter"><i class="${over?'over':''}" style="width:${pct}%"></i></div>
     <div class="meter-cap"><span>Потрачено ${money(c.spentToday)}</span><span>лимит ${money(daily)}</span></div>
     ${over && c.tomorrowDaily!==null ? `<div class="alert bad" style="margin-top:12px">Ничего страшного: завтра на день будет ${money(Math.max(0,c.tomorrowDaily))} — лимит пересчитается сам.</div>`:''}
@@ -852,7 +883,7 @@ function vWizard(){
   return top + body + `<div class="wiz-foot"><button class="btn" data-a="wnext">${btnTxt}</button></div>`;
 }
 function wsHello(){
-  return `<div class="wordmark">Pocket</div><div class="hint">учёт денег от Kiri</div>
+  return `${moonSVG(1,false,'rise hello-moon')}<div class="wordmark" style="margin-top:0">Pocket</div><div class="hint">учёт денег от Kiri</div>
   <h2 style="margin-top:22px">Каждый день — одна цифра: сколько можно потратить сегодня</h2>
   <p class="hint">Так, чтобы денег хватило до зарплаты, счета были оплачены, а часть денег копилась. Вести таблицы и разбираться в финансах не нужно.</p>
   <div class="sec">Как это считается — на примере</div>
@@ -1079,7 +1110,7 @@ function shGuide(){
   <h3>Если потратили больше</h3>
   <p>Ничего не ломается. Цифра станет красной, а лимит на следующие дни немного уменьшится, чтобы всё равно дотянуть до зарплаты.</p>
   <h3>Словарик</h3>
-  <div class="card">${['limit','living','bills','cats','cushion','goal','inv'].map(k=>`<div class="term"><b>${HELP[k][0]}</b><span class="hint">${esc(HELP[k][1].split('\n\n')[0])}</span></div>`).join('')}</div>
+  <div class="card">${['limit','moon','living','bills','cats','cushion','goal','inv'].map(k=>`<div class="term"><b>${HELP[k][0]}</b><span class="hint">${esc(HELP[k][1].split('\n\n')[0])}</span></div>`).join('')}</div>
   ${c && c.living>0 ? `<h3>Ваши цифры сейчас</h3><p>На жизнь в этом периоде — ${money(c.living)}, осталось ${money(c.leftNow)} на ${c.daysLeft} ${plural(c.daysLeft,['день','дня','дней'])}.</p>`:''}
   </div><button class="btn" style="margin-top:14px" data-a="close">Понятно</button>`;
 }
