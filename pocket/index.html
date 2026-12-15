@@ -14,7 +14,7 @@
   --text:#1B1836;--hint:#6F6B8E;
   --acc:#2B2560;--acc-ink:#FFFFFF;
   --link:#5A49D6;--good:#1C8556;--good-soft:#E5F3EC;
-  --bad:#C9374A;--bad-soft:#FBE9EC;--warn:#A86200;--warn-soft:#FAF0DF;
+  --bad:#C9374A;--bad-soft:#FBE9EC;--ice:#3678BE;--ice-soft:#E3EEFA;--warn:#A86200;--warn-soft:#FAF0DF;
   --m1:#FFFFFF;--m2:#EAE4FF;--m3:#AE9CFF;--m-dark:rgba(90,73,214,.07);--m-rim:rgba(90,73,214,.24);--m-glow:rgba(150,130,255,.30);
   --m1o:#FFF4F7;--m2o:#FFD6E1;--m3o:#F08BA8;--m-glowo:rgba(240,130,160,.28);
 }
@@ -23,7 +23,7 @@
   --text:#ECECE8;--hint:#8E8E88;
   --acc:#ECECE8;--acc-ink:#0F1011;
   --link:#74CFA1;--good:#5CC48F;--good-soft:rgba(92,196,143,.11);
-  --bad:#FF7265;--bad-soft:rgba(255,114,101,.12);--warn:#E3A645;--warn-soft:rgba(227,166,69,.12);
+  --bad:#FF7265;--bad-soft:rgba(255,114,101,.12);--ice:#8EC5F0;--ice-soft:rgba(142,197,240,.13);--warn:#E3A645;--warn-soft:rgba(227,166,69,.12);
   --m1:#FFFFFF;--m2:#EFE9FF;--m3:#C4B6FF;--m-dark:rgba(168,150,255,.08);--m-rim:rgba(214,206,255,.2);--m-glow:rgba(185,168,255,.32);
   --m1o:#FFF4F7;--m2o:#FFD9E3;--m3o:#F59AB2;--m-glowo:rgba(255,157,180,.3);
 }
@@ -250,8 +250,41 @@ details.gd .body p{margin:0 0 10px}
 .freq svg.i{width:16px;height:16px;color:var(--hint)}
 .qrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .qrow .link{font-size:12.5px;font-weight:500;white-space:nowrap;margin:6px 4px 0}
-.streak{display:inline-flex;align-items:center;gap:3px;color:var(--link);font-weight:600}
-.streak svg.i{width:14px;height:14px}
+.streak{display:inline-flex;align-items:center;gap:5px;color:var(--link);font-weight:600;margin-top:2px;white-space:nowrap;text-align:left;font-size:14px}
+.streak.wait{color:var(--hint)}
+.streak.ice{color:var(--ice)}
+.streak svg.i{width:16px;height:16px}
+svg.mm .rim{fill:none;stroke:currentColor;stroke-width:1.4;opacity:.45}
+svg.mm .lt{fill:currentColor;stroke:none}
+svg.mm.full{filter:drop-shadow(0 0 2.5px currentColor)}
+.st-head{text-align:center;padding:2px 0 4px}
+.st-head .moon{width:116px;height:116px;margin:0 auto}
+.st-head .num{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
+.st-head .tier{color:var(--hint);margin-top:3px;font-size:14px}
+.st-state{border-radius:12px;padding:10px 13px;font-size:14px;margin:14px 0 0;background:var(--card2)}
+.st-state.on{background:var(--good-soft)}
+.st-state.ice{background:var(--ice-soft)}
+.st-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.st-day i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;margin:0 auto 4px;background:var(--card)}
+.st-day i svg.i{width:16px;height:16px}
+.st-day.on i{background:var(--link);color:var(--sheet)}
+.st-day.ice i{background:var(--ice-soft);color:var(--ice)}
+.st-day.today i{background:none;border:1.5px dashed var(--hint)}
+.st-day span{font-size:11.5px;color:var(--hint)}
+.st-path{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.st-path::before{content:'';position:absolute;left:20px;right:20px;top:14px;height:1.5px;background:var(--line)}
+.st-step{position:relative;text-align:center;color:var(--hint);font-size:11.5px;width:42px}
+.st-step b{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:var(--card2)}
+.st-step svg.i{width:22px;height:22px}
+.st-step.on{color:var(--link)}
+.st-step.cur b{box-shadow:0 0 0 1.5px var(--link)}
+.st-step.cur span{font-weight:700}
+.st-flakes{display:flex;gap:6px}
+.st-flakes i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--hint);opacity:.6}
+.st-flakes i.on{background:var(--ice-soft);color:var(--ice);opacity:1}
+.st-flakes svg.i{width:17px;height:17px}
+.alert.st{background:var(--card);border:1px solid var(--line)}
+.alert.st .mm{width:34px;height:34px;color:var(--link)}
 #toast.on.act{pointer-events:auto}
 #toast button{margin-left:12px;font-weight:700;text-decoration:underline;color:inherit}
 .icpick{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:4px 0 10px}
@@ -342,7 +375,7 @@ const PATH = {
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   send:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>',
-  fire:'<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3 2-5 3.5-6.5.3 2 1.3 3 2.5 3.5C11 9 12 5.5 15 3c-.3 3 3.5 5.5 3.5 10.5 0 4.4-2.6 7.5-6.5 7.5z"/>',
+  snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4M4.6 10.9l3.3-.9-.9-3.3M19.4 13.1l-3.3.9.9 3.3M4.6 13.1l3.3.9-.9 3.3M19.4 10.9l-3.3-.9.9-3.3"/>',
   lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.5-3.3 2.8-5.5 5.5-5.5s5 2.2 5.5 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.8.6 3 2.5 3.3 5.2"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -360,15 +393,22 @@ const CAT_ICON = {food:'cart',cafe:'cup',transport:'bus',shop:'bag',fun:'ticket'
 const catIcon = c => icon((c && c.ic) || CAT_ICON[c && c.id] || 'box');
 const CAT_PALETTE = ['cart','cup','bus','car','bag','ticket','pill','heart','paw','gift','home','phone','gym','book','plane','box'];
 /* Луна: освещённая часть = доля денег на жизнь, которая ещё осталась (f от 0 до 1). Убывает, как настоящая. */
-function moonSVG(f, over, cls){
+function moonSVG(f, over, cls, wax){
   f = Math.max(0, Math.min(1, isFinite(f) ? f : 0));
   const r = 34, c = 50, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0, o = over ? 'Over' : '';
-  const lit = f < .005 ? '' : `<path class="lit" transform="matrix(-1 0 0 1 100 0)" d="M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${c} ${c-r}Z" fill="url(#mLit${o})"/>`;
+  const lit = f < .005 ? '' : `<path class="lit" ${wax?'':'transform="matrix(-1 0 0 1 100 0)"'} d="M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${c} ${c-r}Z" fill="url(#mLit${o})"/>`;
   return `<svg class="moon ${cls||''}" viewBox="0 0 100 100" aria-hidden="true">
     <circle cx="50" cy="50" r="50" fill="url(#mGlow${o})"/>
     <circle cx="50" cy="50" r="${r}" style="fill:var(--m-dark);stroke:var(--m-rim)" stroke-width=".8"/>${lit}</svg>`;
 }
 let MOON_ROSE = false;
+/* Маленькая луна для серии: растущая, свет справа */
+function moonMini(f, cls){
+  f = Math.max(0, Math.min(1, f));
+  const r = 8, c = 12, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0;
+  const lit = f < .01 ? '' : `<path class="lt" d="M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${c} ${c-r}Z"/>`;
+  return `<svg class="i mm ${cls||''}" viewBox="0 0 24 24" aria-hidden="true"><circle class="rim" cx="12" cy="12" r="${r}"/>${lit}</svg>`;
+}
 
 /* ================= Данные ================= */
 const DEF_CATS = [
@@ -545,7 +585,7 @@ const HELP = {
   inv:['Вложения','Деньги, которые лежат не просто так, а приносят доход: вклады, накопительные счета, облигации, фонды. Здесь можно вести их учёт и разобраться, что для чего подходит.'],
   forecast:['Прогноз','Pocket смотрит, сколько вы в среднем тратили за последние дни, и прикидывает, сколько останется к зарплате, если продолжать так же.\n\nЭто не приговор, а подсказка: потратите меньше — прогноз сразу улучшится.'],
   debts:['Долги','Кто должен вам и кому должны вы, чтобы ничего не забыть.\n\nЕсли даёте в долг из денег на жизнь — включите «Учесть в бюджете», и лимит на день уменьшится. Когда вернут — снова вырастет.'],
-  streak:['Серия дней','Сколько дней подряд вы ведёте учёт: записываете траты или отмечаете «Сегодня ничего не тратил».\n\nПривычка важнее точности: даже примерные записи лучше, чем никаких.'],
+  streak:['Серия дней','Сколько дней подряд вы ведёте учёт: записываете траты или отмечаете «Сегодня ничего не тратил». Чем длиннее серия, тем больше луна — за 30 дней она вырастает до полной.\n\nЕсли пропустить день, серия не сгорит, а замёрзнет — спишется один запас пропуска. Запас пополняется за каждые 7 дней подряд, максимум 2.'],
   period:['Период','Отрезок от одной выплаты до следующей. Если зарплата приходит дважды в месяц — периодов два, и лимит считается для каждого отдельно.'],
 };
 const para = s => s.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('');
@@ -637,8 +677,9 @@ function vHome(){
   const endTxt = c.P.monthMode ? 'до конца месяца' : `до ${fmtDay(c.P.end)}`;
   let h = '';
   if(!inTg) h += `<div class="banner">Открыто вне Телеграма — данные хранятся только в этом браузере</div>`;
-  const st = streak();
-  h += `<div class="top"><div class="sp"><div class="d">Сегодня, ${fmtDay(t)}</div><div class="hint">${WD[t.getDay()]}</div>${st>=2?`<button class="streak" data-a="help" data-k="streak">${icon('fire')}${st} ${plural(st,['день','дня','дней'])} подряд</button>`:''}</div>
+  const st = streakInfo(), stT = stTier(st.n), stS = stState(st);
+  const stBtn = st.n>=2 || (stS==='ice' && st.n>=1) ? `<button class="streak ${stS}" data-a="streak">${moonMini(stT?stT.f:.12, st.n>=30?'full':'')}${st.n} ${plural(st.n,['день','дня','дней'])} ${stS==='ice'?'· заморожено':'подряд'}</button>` : '';
+  h += `<div class="top"><div class="sp"><div class="d">Сегодня, ${fmtDay(t)}</div><div class="hint">${WD[t.getDay()]}</div>${stBtn}</div>
     <button class="btn sm ghost" data-a="guide">${icon('book')}Как это работает</button></div>`;
   const daily = Math.max(0, c.dailyToday), pct = daily>0 ? Math.min(100, c.spentToday/daily*100) : (c.spentToday>0?100:0);
   const rise = !MOON_ROSE; MOON_ROSE = true;
@@ -658,6 +699,8 @@ function vHome(){
   const qh = S.ops.filter(o=>o.t==='exp').length < 5 ? `Напишите покупку и сумму — категорию я подберу сам.${canScan()?' Или отсканируйте QR-код с чека.':''} Для дохода — кнопка «+».` : '';
   if(qh || quietOK) h += `<div class="qrow"><div class="qhint">${qh}</div>${quietOK?'<button class="link" data-a="quiet">Сегодня ничего не тратил</button>':''}</div>`;
 
+  if((S.flags.stSeen||0) > (stT?stT.n:0)) S.flags.stSeen = stT ? stT.n : 0; // серия прервалась — следующий рост снова отметим
+  if(stT && stT.n > (S.flags.stSeen||0)) h += `<div class="alert st"><div class="row">${moonMini(stT.f)}<div class="sp"><b>${stT.n===2?'Появилась луна':'Луна выросла'} — ${stT.name.toLowerCase()}</b>${st.n} ${plural(st.n,['день','дня','дней'])} подряд ведёте учёт.</div><button class="btn sm" data-a="streak">Смотреть</button></div></div>`;
   if(c.living < 0) h += `<div class="alert bad"><b>План не сходится</b>Обязательные платежи и копилка больше дохода на ${money(-c.living)}. Откройте «План» и уменьшите взносы.</div>`;
   if(c.saveDue > 0) h += `<div class="alert good"><div class="row"><div class="sp"><b>Сначала себе ${qb('save')}</b>Отложите ${money(c.saveDue)} в копилку. Эта сумма уже вычтена из лимита.</div><button class="btn sm" data-a="saveDue">Отложил</button></div></div>`;
   h += forecastHTML(c);
@@ -710,12 +753,72 @@ function forecastHTML(c){
     ${ok?'':`<p class="hint" style="margin:6px 0 0">Чтобы дотянуть, тратьте не больше ${money(Math.max(0,c.leftNow/c.daysLeft))} в день.</p>`}</div>`;
 }
 /* --- серия дней с записями --- */
-function streak(){
-  const days = new Set([...S.ops.map(o=>o.d), ...S.quiet]);
-  let t = today0(), n = 0;
-  if(!days.has(ymd(t))) t = D(t.getFullYear(),t.getMonth(),t.getDate()-1);
-  while(days.has(ymd(t))){ n++; t = D(t.getFullYear(),t.getMonth(),t.getDate()-1); }
-  return n;
+/* --- серия дней ---
+   День засчитан, если в нём есть любая запись или отметка «ничего не тратил».
+   Пропуск не обнуляет серию, а «замораживает» её и списывает запас.
+   Запас: 1 в начале, +1 за каждые 7 дней подряд, не больше 2. Всё считается из истории — отдельно ничего не хранится. */
+const ST_TIERS = [
+  {n:2,  name:'Серп',            f:.2},
+  {n:7,  name:'Первая четверть', f:.5},
+  {n:14, name:'Растущая луна',   f:.75},
+  {n:21, name:'Почти полная',    f:.9},
+  {n:30, name:'Полнолуние',      f:1},
+];
+const FREEZE_MAX = 2;
+function stTier(n){ let t = null; ST_TIERS.forEach(x=>{ if(n >= x.n) t = x; }); return t; }
+function streakInfo(){
+  const t = today0(), tk = ymd(t);
+  const act = new Set([...S.ops.map(o=>o.d), ...S.quiet].filter(k=>k && k<=tk));
+  const r = {n:0, best:0, fr:1, act, frozen:new Set(), today:act.has(tk)};
+  if(!act.size) return r;
+  let d = parseYmd([...act].sort()[0]);
+  const lim = D(t.getFullYear()-3, t.getMonth(), t.getDate()); if(d < lim) d = lim;
+  const next = x => D(x.getFullYear(), x.getMonth(), x.getDate()+1);
+  while(d <= t){
+    const k = ymd(d);
+    if(act.has(k)){ r.n++; if(r.n % 7 === 0 && r.fr < FREEZE_MAX) r.fr++; r.best = Math.max(r.best, r.n); d = next(d); continue; }
+    if(k === tk) break; // сегодня ещё можно успеть
+    // пропуск: считаем, сколько дней подряд пусто (сегодня не в счёт)
+    const gap = []; while(d < t && !act.has(ymd(d))){ gap.push(ymd(d)); d = next(d); }
+    if(r.n > 0 && gap.length <= r.fr){ r.fr -= gap.length; gap.forEach(g=>r.frozen.add(g)); }
+    else r.n = 0; // запаса не хватило — серия сгорает, а запас остаётся
+  }
+  return r;
+}
+// on — сегодня отмечено, ice — вчера был пропуск и серия заморожена, wait — сегодня ещё не отмечено
+function stState(st){
+  const t = today0();
+  if(st.today) return 'on';
+  return st.frozen.has(ymd(D(t.getFullYear(), t.getMonth(), t.getDate()-1))) ? 'ice' : 'wait';
+}
+function shStreak(){
+  const st = streakInfo(), cur = stTier(st.n), next = ST_TIERS.find(x=>x.n > st.n), ss = stState(st), t = today0();
+  const dd = n => `${n} ${plural(n,['день','дня','дней'])}`;
+  const WS = ['вс','пн','вт','ср','чт','пт','сб'];
+  const stateTxt = st.n === 0 ? 'Серия начнётся с первой записи. Запишите трату или нажмите «Сегодня ничего не тратил».'
+    : ss === 'on' ? 'Сегодня уже отмечено. Завтра луна подрастёт.'
+    : ss === 'ice' ? 'Вчера был пропуск — серия не сгорела, а замёрзла: списался один запас. Отметьтесь сегодня, чтобы она пошла дальше.'
+    : 'Сегодня ещё не отмечено. Запишите любую трату или нажмите «Сегодня ничего не тратил».';
+  let week = '';
+  for(let i = 6; i >= 0; i--){
+    const d = D(t.getFullYear(), t.getMonth(), t.getDate()-i), k = ymd(d);
+    const c = st.act.has(k) ? 'on' : st.frozen.has(k) ? 'ice' : i === 0 ? 'today' : 'off';
+    week += `<div class="st-day ${c}"><i>${c==='on'?icon('check'):c==='ice'?icon('snow'):''}</i><span>${i===0?'сег.':WS[d.getDay()]}</span></div>`;
+  }
+  return `<div class="st-head">${moonSVG(cur?cur.f:.06, false, '', true)}
+    <div class="num">${dd(st.n)} подряд</div>
+    <div class="tier">${cur?cur.name:'Новолуние'}${next?` · до «${next.name}» ещё ${dd(next.n-st.n)}`:' · луна полная, просто держите серию'}</div></div>
+  <div class="st-state ${ss}">${stateTxt}</div>
+  <div class="sec" style="margin-top:18px">Последние 7 дней</div>
+  <div class="card"><div class="st-week">${week}</div></div>
+  <div class="sec">Как растёт луна</div>
+  <div class="card"><div class="st-path">${ST_TIERS.map(x=>`<div class="st-step ${st.n>=x.n?'on':''} ${cur===x?'cur':''}"><b>${moonMini(x.f)}</b><span>${x.n}</span></div>`).join('')}</div>
+    <div class="hint" style="font-size:12.5px;margin-top:8px;text-align:center">дней подряд</div></div>
+  <div class="sec">Заморозка</div>
+  <div class="card"><div class="row"><div class="sp"><b>Запас пропусков: ${st.fr} из ${FREEZE_MAX}</b><div class="hint" style="font-size:13px;margin-top:2px">Пропустили день — серия замёрзнет, а не сгорит. Новый запас — за каждые 7 дней подряд.</div></div>
+    <div class="st-flakes">${Array.from({length:FREEZE_MAX},(_,i)=>`<i class="${i<st.fr?'on':''}">${icon('snow')}</i>`).join('')}</div></div></div>
+  ${st.best>=2?`<p class="hint" style="text-align:center;margin:12px 0 0">Рекорд — ${dd(st.best)}</p>`:''}
+  <button class="btn" style="margin-top:14px" data-a="close">Понятно</button>`;
 }
 /* --- блокировка по отпечатку или лицу --- */
 function vLock(){
@@ -1191,7 +1294,7 @@ function renderSheet(){
   if(!SH){ sheetRoot.innerHTML=''; return; }
   const body = ({add:shAdd, op:shOp, bill:shBill, goal:shGoal, gm:shGoalMoney, imp:shImport, exp:shExport,
                  help:shHelp, guide:shGuide, inv:shInv, invView:shInvView, invMove:shInvMove,
-                 debt:shDebt, debtView:shDebtView, debtPay:shDebtPay, xls:shXls})[SH.kind]();
+                 debt:shDebt, debtView:shDebtView, debtPay:shDebtPay, xls:shXls, streak:shStreak})[SH.kind]();
   const sc = sheetRoot.querySelector('.sheet'), top = sc ? sc.scrollTop : 0;
   sheetRoot.innerHTML = `<div class="ov" data-a="ovclose"><div class="sheet" role="dialog"><div class="grab"></div>${body}</div></div>`;
   if(sc) sheetRoot.querySelector('.sheet').scrollTop = top;
@@ -1318,6 +1421,7 @@ function shGuide(){
   <p><b>Чек.</b> Кнопка с рамкой рядом со строкой ввода открывает камеру: наведите на QR-код кассового чека — сумма и дата подставятся сами.</p>
   <p><b>Частые траты.</b> То, что вы покупаете регулярно, появится кнопками под строкой ввода — записывается одним нажатием.</p>
   <p><b>Ошиблись?</b> Сразу после записи нажмите «Отменить». Или откройте «Историю» и нажмите на запись, чтобы изменить её.</p>
+  <p><b>Серия.</b> Луна под датой растёт, пока вы отмечаетесь каждый день: за 30 дней — до полной. Пропуск одного дня не страшен — серия замёрзнет, а не сгорит. Нажмите на неё, чтобы увидеть подробности.</p>
   <p><b>Свои категории</b> — во вкладке «План» → «Категории трат». <b>Долги</b> — во вкладке «Цели». <b>Выгрузка в Excel и вход по отпечатку</b> — во вкладке «План».</p>
   <h3>Словарик</h3>
   <div class="card">${['limit','moon','living','bills','cats','cushion','goal','inv'].map(k=>`<div class="term"><b>${HELP[k][0]}</b><span class="hint">${esc(HELP[k][1].split('\n\n')[0])}</span></div>`).join('')}</div>
@@ -1442,6 +1546,7 @@ const A = {
   more(){ V.histN += 100; render(); },
   close(){ closeSheet(); render(); },
   help(d){ openSheet({kind:'help', k:d.k}); },
+  streak(){ const tr = stTier(streakInfo().n); if(tr && tr.n > (S.flags.stSeen||0)){ S.flags.stSeen = tr.n; persist(); render(); } openSheet({kind:'streak'}); },
   guide(){ openSheet({kind:'guide'}); },
   stepsOff(){ S.flags.stepsOff = true; persist(); render(); },
   tgl(d){ SH[d.k] = !SH[d.k]; renderSheet(); },
