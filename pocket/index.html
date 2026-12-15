@@ -300,9 +300,6 @@ svg.mm .orb{fill:none;stroke:currentColor;stroke-width:1.3}
 .subh{margin:2px 0 4px}
 .subh .back{display:inline-flex;align-items:center;gap:2px;color:var(--link);font-weight:600;font-size:15px;padding:4px 0}
 .subh .back svg.i{width:20px;height:20px}
-.navpick{border-style:dashed}
-.navpick .seg{margin:10px 0 0}
-.navpick .seg button{font-size:13px}
 .prof-st{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
 .prof-st .mm{width:46px;height:46px;color:var(--moon);flex:none}
 .prof-st .n{font-size:18px;font-weight:700}
@@ -668,7 +665,7 @@ const para = s => s.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('');
 const qb = k => `<button class="qb" data-a="help" data-k="${k}" aria-label="Что это?">${icon('help')}</button>`;
 
 /* ================= Состояние интерфейса ================= */
-const V = { tab:'home', sub:null, histN:60, histSeg:'list', moneySeg:'list', invSeg:'my', goalSeg:'save', freq:[], calc:{p:'',m:'5000',r:'10',y:'3'}, hq:'', hk:'all', hc:'', hd:'', calM:0 };
+const V = { tab:'home', sub:null, histN:60, invSeg:'my', goalSeg:'save', freq:[], calc:{p:'',m:'5000',r:'10',y:'3'}, hq:'', hk:'all', hc:'', hd:'', calM:0 };
 let W = null;      // черновик настройки
 let SH = null;     // открытая шторка
 
@@ -703,35 +700,25 @@ function render(){
   renderSheet();
   syncBack();
 }
-/* Меню. Временно три варианта, чтобы выбрать один (S.flags.nav). */
-const NAVS = {
-  a:{name:'1 · Профиль', tabs:[['home','Главная','home'],['hist','История','hist'],['goals','Цели','goals'],['me','Профиль','user']]},
-  b:{name:'2 · Обзор',   tabs:[['home','Главная','home'],['hist','История','hist'],['review','Обзор','chart'],['goals','Цели','goals'],['me','Профиль','user']]},
-  c:{name:'3 · Минимум', tabs:[['home','Сегодня','home'],['money','Деньги','wallet'],['me','Я','user']]},
-};
-const navKey = () => NAVS[S.flags.nav] ? S.flags.nav : 'a';
-const meName = () => navKey()==='c' ? 'Я' : 'Профиль';
-// Логическое место («вложения», «записи»…) → вкладка и раздел в текущем меню
+/* Меню: Главная · История · Обзор · Цели · Профиль */
+const TABS = [['home','Главная','home'],['hist','История','hist'],['review','Обзор','chart'],['goals','Цели','goals'],['me','Профиль','user']];
+// Логическое место («вложения», «план»…) → вкладка и раздел
 function goTo(k){
-  const n = navKey(); V.sub = null;
-  if(k==='inv'){ if(n==='c'){ V.tab='me'; V.sub='inv'; } else { V.tab='goals'; V.goalSeg='inv'; } }
-  else if(k==='debts'){ if(n==='c'){ V.tab='money'; V.moneySeg='goals'; } else { V.tab='goals'; V.goalSeg='debts'; } }
-  else if(k==='save' || k==='goals'){ if(n==='c'){ V.tab='money'; V.moneySeg='goals'; } else { V.tab='goals'; V.goalSeg='save'; } }
-  else if(k==='hist'){ if(n==='c'){ V.tab='money'; V.moneySeg='list'; } else { V.tab='hist'; V.histSeg='list'; } }
-  else if(k==='review'){ if(n==='a'){ V.tab='hist'; V.histSeg='stats'; } else if(n==='b') V.tab='review'; else { V.tab='money'; V.moneySeg='review'; } }
-  else if(['plan','data','subs','periods'].includes(k)){ V.tab='me'; V.sub=k; }
-  else V.tab = NAVS[n].tabs.some(x=>x[0]===k) ? k : 'home';
+  V.sub = null;
+  if(k==='inv' || k==='debts'){ V.tab = 'goals'; V.goalSeg = k; }
+  else if(k==='save'){ V.tab = 'goals'; V.goalSeg = 'save'; }
+  else if(['plan','data','subs','periods'].includes(k)){ V.tab = 'me'; V.sub = k; }
+  else V.tab = TABS.some(x=>x[0]===k) ? k : 'home';
 }
-const isRecords = () => (V.tab==='hist' && (navKey()==='b' || V.histSeg==='list')) || (V.tab==='money' && V.moneySeg==='list');
 function vNav(){
-  const tabs = NAVS[navKey()].tabs;
-  const fab = V.tab==='home' || isRecords();
+  const tabs = TABS;
+  const fab = V.tab==='home' || V.tab==='hist';
   return `${fab?`<button class="fab" data-a="add" aria-label="Добавить запись">${icon('plus')}</button>`:''}
   <nav><div class="nv">${tabs.map(([k,n,ic])=>`<button class="${V.tab===k?'on':''}" data-a="tab" data-k="${k}">${icon(ic)}${n}</button>`).join('')}</div></nav>`;
 }
 function vTab(){
-  if(!NAVS[navKey()].tabs.some(x=>x[0]===V.tab)) V.tab = 'home';
-  return ({home:vHome, hist:vHist, review:vReviewTab, goals:vGoals, money:vMoney, me:vMe})[V.tab]();
+  if(!TABS.some(x=>x[0]===V.tab)) V.tab = 'home';
+  return ({home:vHome, hist:vHist, review:vReviewTab, goals:vGoals, me:vMe})[V.tab]();
 }
 
 function opView(o){
@@ -799,7 +786,7 @@ function vHome(){
   const stM = stMilestone(st.n);
   if((S.flags.stSeen||0) > (stM?stM.n:0)) S.flags.stSeen = stM ? stM.n : 0; // серия прервалась — следующие отметки снова покажем
   if(stM && stM.n > (S.flags.stSeen||0)) h += `<div class="alert st"><div class="row">${moonMini(stT.f, st.n>=50?'full':'', {orbit:st.n>=30?1:0})}<div class="sp"><b>${stM.title}</b>${stM.text}</div><button class="btn sm" data-a="streak">Смотреть</button></div></div>`;
-  if(c.living < 0) h += `<div class="alert bad"><b>План не сходится</b>Обязательные платежи и копилка больше дохода на ${money(-c.living)}. Уменьшите взносы: ${meName()} → «Мой план».</div>`;
+  if(c.living < 0) h += `<div class="alert bad"><b>План не сходится</b>Обязательные платежи и копилка больше дохода на ${money(-c.living)}. Уменьшите взносы: Профиль → «Мой план».</div>`;
   if(c.saveDue > 0) h += `<div class="alert good"><div class="row"><div class="sp"><b>Сначала себе ${qb('save')}</b>Отложите ${money(c.saveDue)} в копилку. Эта сумма уже вычтена из лимита.</div><button class="btn sm" data-a="saveDue">Отложил</button></div></div>`;
   h += forecastHTML(c);
   h += homeExtras(c);
@@ -988,19 +975,8 @@ function vLock(){
 }
 const byNewest = (a,b) => (b.d.localeCompare(a.d)) || ((b.ts||0)-(a.ts||0));
 
-function vHist(){
-  if(navKey()==='b') return `<h1>История</h1>` + histList();
-  let h = `<h1>История</h1>` + segHTML('histSeg', [['list','Записи'],['stats','Аналитика']], V.histSeg);
-  return h + (V.histSeg==='stats' ? vReview() : histList());
-}
+function vHist(){ return `<h1>История</h1>` + histList(); }
 function vReviewTab(){ return `<h1>Обзор</h1>` + vReview(); }
-function vMoney(){
-  let h = `<h1>Деньги</h1>` + segHTML('moneySeg', [['list','Записи'],['review','Обзор'],['goals','Цели']], V.moneySeg);
-  if(V.moneySeg==='review') return h + vReview();
-  if(V.moneySeg==='goals') return h + `<div class="row" style="margin:4px 0 6px"><span class="sp"></span><button class="btn sm" data-a="goalNew">Новая цель</button></div>` + goalsBody()
-    + `<div class="row" style="margin-top:8px"><div class="sec sp" style="margin-left:4px">Долги</div><button class="btn sm ghost" data-a="debtNew" style="margin-top:16px">Записать долг</button></div>` + vDebts(true);
-  return h + histList();
-}
 /* --- поиск и фильтры в истории --- */
 function histFilter(){
   const q = V.hq.toLowerCase().trim();
@@ -1083,8 +1059,7 @@ function debtRow(x){
     <div class="mid"><div class="t">${esc(x.who)}</div><div class="s">${x.closed?'закрыт':they?'должен вам':'вы должны'} · с ${fmtDay(parseYmd(x.d))}${x.note?' · '+esc(x.note):''}</div></div>
     <div class="amt ${x.closed?'save':they?'plus':''}">${money(x.closed?x.a:debtLeft(x))}${(+x.paid && !x.closed)?`<small class="hint">из ${money(x.a)}</small>`:''}</div></button>`;
 }
-function vDebts(compact){
-  if(!S.debts.length && compact) return `<div class="card empty">Долгов нет. Записывайте, когда даёте или берёте в долг, — чтобы ничего не забыть.</div>`;
+function vDebts(){
   if(!S.debts.length) return `<div class="card" style="padding:20px 18px"><div class="ico" style="margin-bottom:12px">${icon('users')}</div>
     <h2>Кто кому должен</h2><p class="hint">Записывайте, когда даёте или берёте в долг, — чтобы ничего не забыть. Можно сразу учесть это в лимите на день.</p>
     <button class="btn" style="margin-top:14px" data-a="debtNew">Записать долг</button></div>`;
@@ -1383,13 +1358,11 @@ function vMe(){
   if(sub){
     const T = {plan:'Мой план', data:'Данные и защита', subs:'Подписки', periods:'Итоги периодов', inv:''}[sub];
     const body = ({plan:vPlan, data:vData, subs:vSubs, periods:periodsList, inv:vInv})[sub]();
-    return `<div class="subh"><button class="back" data-a="subBack">${icon('back')}${meName()}</button></div>${T?`<h1>${T}</h1>`:''}${body}`;
+    return `<div class="subh"><button class="back" data-a="subBack">${icon('back')}Профиль</button></div>${T?`<h1>${T}</h1>`:''}${body}`;
   }
   const st = streakInfo(), tr = stTier(st.n), saved = sum(S.goals.map(g=>+g.saved||0));
   const days = S.since ? daysBetween(parseYmd(S.since), today0()) + 1 : 0, subs = subsFound().length;
-  let h = `<h1>${meName()}</h1>`;
-  h += `<div class="card navpick"><b>Какое меню удобнее?</b><div class="hint" style="font-size:13px">Временный переключатель: попробуйте варианты и скажите, какой оставить.</div>
-    ${segHTML('navSet', Object.entries(NAVS).map(([k,v])=>[k,v.name]), navKey())}</div>`;
+  let h = `<h1>Профиль</h1>`;
   h += `<div class="card"><button class="prof-st" data-a="streak">${moonMini(tr?tr.f:.12, st.n>=50?'full':'', {orbit:st.n>=30?1:0})}<div class="sp"><div class="n">${st.n} ${plural(st.n,['день','дня','дней'])} подряд</div>
       <div class="hint" style="font-size:13px">${stLook(st.n)?stLook(st.n).name:tr?tr.name:'Серия начнётся с первой записи'} · рекорд ${st.best}</div></div><span class="hint">${icon('next')}</span></button>
     <div class="cells"><div><div class="k">Ведёте учёт</div><div class="v">${days} ${plural(days,['день','дня','дней'])}</div></div><div><div class="k">Накоплено</div><div class="v">${money(saved)}</div></div></div></div>`;
@@ -1397,7 +1370,6 @@ function vMe(){
   h += `<div class="card menu">
     ${row('plan','plan','Мой план','Доход, платежи, копилка, категории')}
     ${row('subs','repeat','Подписки','Регулярные списания', subs?`<span class="badge">${subs}</span>`:'')}
-    ${navKey()==='c' ? row('inv','inv','Вложения','Куда положить накопления') : ''}
     ${row('periods','chart','Итоги периодов','Как прошли прошлые зарплаты')}
     ${row('data','lock','Данные и защита','Excel, резервная копия, вход по отпечатку')}</div>
   <div class="card menu"><button class="li" data-a="guide"><div class="ico">${icon('book')}</div><div class="mid"><div class="t">Как пользоваться Pocket</div><div class="s">Две минуты, с примером на цифрах</div></div><span class="go">${icon('next')}</span></button>
@@ -1849,7 +1821,7 @@ function shGuide(){
   <p><b>Частые траты.</b> То, что вы покупаете регулярно, появится кнопками под строкой ввода — записывается одним нажатием.</p>
   <p><b>Ошиблись?</b> Сразу после записи нажмите «Отменить». Или откройте «Историю» и нажмите на запись, чтобы изменить её.</p>
   <p><b>Серия.</b> Луна под датой растёт, пока вы отмечаетесь каждый день: за 30 дней — до полной, дальше по орбите вокруг неё летают звёзды. Пропуск одного дня не страшен — серия замёрзнет, а не сгорит. Нажмите на неё, чтобы увидеть подробности.</p>
-  <p><b>Свои категории</b> — ${meName()} → «Мой план». <b>Долги и вложения</b> — в разделе «Цели». <b>Выгрузка в Excel и вход по отпечатку</b> — ${meName()} → «Данные и защита».</p>
+  <p><b>Свои категории</b> — Профиль → «Мой план». <b>Долги и вложения</b> — в разделе «Цели». <b>Выгрузка в Excel и вход по отпечатку</b> — Профиль → «Данные и защита».</p>
   <p><b>Подсказки и итоги.</b> Pocket сам сравнивает ваши траты с прошлыми периодами и подсказывает, где уходит больше обычного. В день зарплаты покажет итоги прошлого периода.</p>
   <h3>Словарик</h3>
   <div class="card">${['limit','moon','living','bills','cats','cushion','goal','inv'].map(k=>`<div class="term"><b>${HELP[k][0]}</b><span class="hint">${esc(HELP[k][1].split('\n\n')[0])}</span></div>`).join('')}</div>
@@ -1967,11 +1939,9 @@ function unlock(){
 function setPath(obj, path, val){ const ks = path.split('.'); let o = obj; ks.slice(0,-1).forEach(k=>o=o[k]); o[ks[ks.length-1]] = val; }
 
 const A = {
-  tab(d){ if(NAVS[navKey()].tabs.some(x=>x[0]===d.k)){ V.tab = d.k; V.sub = null; } else goTo(d.k); closeSheet(); window.scrollTo(0,0); render(); },
+  tab(d){ goTo(d.k); closeSheet(); window.scrollTo(0,0); render(); },
   go(d){ goTo(d.k); closeSheet(); window.scrollTo(0,0); render(); },
   subBack(){ V.sub = null; window.scrollTo(0,0); render(); },
-  navSet(d){ S.flags.nav = d.k; persist(); V.tab = 'me'; V.sub = null; render(); },
-  moneySeg(d){ V.moneySeg = d.k; render(); },
   hFil(d){ V[d.f] = d.k; if(d.f==='hk' && d.k==='inc') V.hc = ''; V.histN = 60; render(); },
   calNav(d){ V.calM = Math.min(0, V.calM + (+d.k)); render(); },
   calDay(d){ V.hd = d.k; V.hk = 'all'; V.hc = ''; V.hq = ''; goTo('hist'); window.scrollTo(0,0); render(); },
@@ -1986,7 +1956,6 @@ const A = {
     if(o && parseYmd(o.d).getDate()===x.day){ o.t = 'bill'; o.k = b.id+'@'+o.d; o.n = x.name; delete o.c; }
     persist(); haptic(); render(); toast('Добавлено в обязательные платежи');
   },
-  histSeg(d){ V.histSeg = d.k; render(); },
   invSeg(d){ V.invSeg = d.k; render(); },
   hub(){ location.href = '../'; },
   more(){ V.histN += 100; render(); },
