@@ -14,7 +14,7 @@
   --text:#1B1836;--hint:#6F6B8E;
   --acc:#2B2560;--acc-ink:#FFFFFF;
   --link:#5A49D6;--good:#1C8556;--good-soft:#E5F3EC;
-  --bad:#C9374A;--bad-soft:#FBE9EC;--ice:#3678BE;--ice-soft:#E3EEFA;--warn:#A86200;--warn-soft:#FAF0DF;
+  --bad:#C9374A;--bad-soft:#FBE9EC;--ice:#3678BE;--ice-soft:#E3EEFA;--gold:#B8871F;--star:#D9AE3F;--warn:#A86200;--warn-soft:#FAF0DF;
   --m1:#FFFFFF;--m2:#EAE4FF;--m3:#AE9CFF;--m-dark:rgba(90,73,214,.07);--m-rim:rgba(90,73,214,.24);--m-glow:rgba(150,130,255,.30);
   --m1o:#FFF4F7;--m2o:#FFD6E1;--m3o:#F08BA8;--m-glowo:rgba(240,130,160,.28);
 }
@@ -23,7 +23,7 @@
   --text:#ECECE8;--hint:#8E8E88;
   --acc:#ECECE8;--acc-ink:#0F1011;
   --link:#74CFA1;--good:#5CC48F;--good-soft:rgba(92,196,143,.11);
-  --bad:#FF7265;--bad-soft:rgba(255,114,101,.12);--ice:#8EC5F0;--ice-soft:rgba(142,197,240,.13);--warn:#E3A645;--warn-soft:rgba(227,166,69,.12);
+  --bad:#FF7265;--bad-soft:rgba(255,114,101,.12);--ice:#8EC5F0;--ice-soft:rgba(142,197,240,.13);--gold:#E8C46A;--star:#F4E2A1;--warn:#E3A645;--warn-soft:rgba(227,166,69,.12);
   --m1:#FFFFFF;--m2:#EFE9FF;--m3:#C4B6FF;--m-dark:rgba(168,150,255,.08);--m-rim:rgba(214,206,255,.2);--m-glow:rgba(185,168,255,.32);
   --m1o:#FFF4F7;--m2o:#FFD9E3;--m3o:#F59AB2;--m-glowo:rgba(255,157,180,.3);
 }
@@ -258,7 +258,21 @@ svg.mm .rim{fill:none;stroke:currentColor;stroke-width:1.4;opacity:.45}
 svg.mm .lt{fill:currentColor;stroke:none}
 svg.mm.full{filter:drop-shadow(0 0 2.5px currentColor)}
 .st-head{text-align:center;padding:2px 0 4px}
-.st-head .moon{width:116px;height:116px;margin:0 auto}
+.st-head .moon{width:150px;height:150px;margin:-6px auto 2px}
+.st-moon .star{fill:var(--star)}
+.st-moon .slot{fill:var(--hint);opacity:.35}
+svg.mm .halo{fill:none;stroke:currentColor;stroke-width:1;opacity:.55}
+svg.mm.t-blue{color:var(--ice)}
+svg.mm.t-gold{color:var(--gold)}
+svg.mm .st{fill:var(--star);stroke:none}
+.st-sp{display:flex;align-items:center;gap:12px;padding:7px 0;color:var(--hint);font-size:14px}
+.st-sp svg.i{width:26px;height:26px}
+.st-sp.on{color:var(--text)}
+.st-sp.on svg.i{color:var(--link)}
+.st-sp.on svg.t-blue{color:var(--ice)}
+.st-sp.on svg.t-gold{color:var(--gold)}
+.st-sp.on svg.t-star{color:var(--star)}
+.st-sp b{font-weight:600}
 .st-head .num{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
 .st-head .tier{color:var(--hint);margin-top:3px;font-size:14px}
 .st-state{border-radius:12px;padding:10px 13px;font-size:14px;margin:14px 0 0;background:var(--card2)}
@@ -301,6 +315,10 @@ button.ico{border:1.5px dashed var(--line)}
   <radialGradient id="mLit" cx="38%" cy="34%" r="75%"><stop offset="0" style="stop-color:var(--m1)"/><stop offset=".55" style="stop-color:var(--m2)"/><stop offset="1" style="stop-color:var(--m3)"/></radialGradient>
   <radialGradient id="mLitOver" cx="38%" cy="34%" r="75%"><stop offset="0" style="stop-color:var(--m1o)"/><stop offset=".55" style="stop-color:var(--m2o)"/><stop offset="1" style="stop-color:var(--m3o)"/></radialGradient>
   <radialGradient id="mGlow"><stop offset=".45" style="stop-color:var(--m-glow)"/><stop offset="1" style="stop-color:var(--m-glow);stop-opacity:0"/></radialGradient>
+  <radialGradient id="mLitBlue" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#D6EBFF"/><stop offset="1" stop-color="#84BDF2"/></radialGradient>
+  <radialGradient id="mGlowBlue"><stop offset=".45" stop-color="rgb(132,189,242)" stop-opacity=".36"/><stop offset="1" stop-color="rgb(132,189,242)" stop-opacity="0"/></radialGradient>
+  <radialGradient id="mLitGold" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#FFFDF3"/><stop offset=".55" stop-color="#FBE8B0"/><stop offset="1" stop-color="#E2B654"/></radialGradient>
+  <radialGradient id="mGlowGold"><stop offset=".45" stop-color="rgb(236,190,90)" stop-opacity=".36"/><stop offset="1" stop-color="rgb(236,190,90)" stop-opacity="0"/></radialGradient>
   <radialGradient id="mGlowOver"><stop offset=".45" style="stop-color:var(--m-glowo)"/><stop offset="1" style="stop-color:var(--m-glowo);stop-opacity:0"/></radialGradient>
 </defs></svg>
 <div id="app"></div>
@@ -403,12 +421,17 @@ function moonSVG(f, over, cls, wax){
 }
 let MOON_ROSE = false;
 /* Маленькая луна для серии: растущая, свет справа */
-function moonMini(f, cls){
-  f = Math.max(0, Math.min(1, f));
-  const r = 8, c = 12, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0;
+// o.star — звёздочка в углу, o.look — особый вид (ореол, голубая, золотая), o.tone — красить ли в цвет особого вида
+function moonMini(f, cls, o){
+  o = o || {}; f = Math.max(0, Math.min(1, f));
+  const r = 8, c = 12, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0, lk = o.look;
   const lit = f < .01 ? '' : `<path class="lt" d="M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${c} ${c-r}Z"/>`;
-  return `<svg class="i mm ${cls||''}" viewBox="0 0 24 24" aria-hidden="true"><circle class="rim" cx="12" cy="12" r="${r}"/>${lit}</svg>`;
+  const tone = lk && lk.k !== 'halo' && o.tone !== false ? ' t-'+lk.k : '';
+  return `<svg class="i mm ${cls||''}${tone}" viewBox="0 0 24 24" aria-hidden="true">${lk?'<circle class="halo" cx="12" cy="12" r="11"/>':''}<circle class="rim" cx="12" cy="12" r="${r}"/>${lit}${o.star?`<path class="st" d="${sparkle(20.2,3.8,3.4)}"/>`:''}</svg>`;
 }
+// четырёхлучевая звёздочка с центром x,y
+const sparkle = (x,y,s) => `M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z`;
+const starIcon = () => `<svg class="i mm t-star" viewBox="0 0 24 24" aria-hidden="true"><path class="lt" d="${sparkle(12,12,8.5)}"/></svg>`;
 
 /* ================= Данные ================= */
 const DEF_CATS = [
@@ -585,7 +608,7 @@ const HELP = {
   inv:['Вложения','Деньги, которые лежат не просто так, а приносят доход: вклады, накопительные счета, облигации, фонды. Здесь можно вести их учёт и разобраться, что для чего подходит.'],
   forecast:['Прогноз','Pocket смотрит, сколько вы в среднем тратили за последние дни, и прикидывает, сколько останется к зарплате, если продолжать так же.\n\nЭто не приговор, а подсказка: потратите меньше — прогноз сразу улучшится.'],
   debts:['Долги','Кто должен вам и кому должны вы, чтобы ничего не забыть.\n\nЕсли даёте в долг из денег на жизнь — включите «Учесть в бюджете», и лимит на день уменьшится. Когда вернут — снова вырастет.'],
-  streak:['Серия дней','Сколько дней подряд вы ведёте учёт: записываете траты или отмечаете «Сегодня ничего не тратил». Чем длиннее серия, тем больше луна — за 30 дней она вырастает до полной.\n\nЕсли пропустить день, серия не сгорит, а замёрзнет — спишется один запас пропуска. Запас пополняется за каждые 7 дней подряд, максимум 2.'],
+  streak:['Серия дней','Сколько дней подряд вы ведёте учёт: записываете траты или отмечаете «Сегодня ничего не тратил». Чем длиннее серия, тем больше луна — за 30 дней она вырастает до полной. Дальше каждые 30 дней вокруг неё зажигается звезда, а на 50, 100 и 365 днях луна меняет вид.\n\nЕсли пропустить день, серия не сгорит, а замёрзнет — спишется один запас пропуска. Запас пополняется за каждые 7 дней подряд, максимум 2.'],
   period:['Период','Отрезок от одной выплаты до следующей. Если зарплата приходит дважды в месяц — периодов два, и лимит считается для каждого отдельно.'],
 };
 const para = s => s.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('');
@@ -678,7 +701,7 @@ function vHome(){
   let h = '';
   if(!inTg) h += `<div class="banner">Открыто вне Телеграма — данные хранятся только в этом браузере</div>`;
   const st = streakInfo(), stT = stTier(st.n), stS = stState(st);
-  const stBtn = st.n>=2 || (stS==='ice' && st.n>=1) ? `<button class="streak ${stS}" data-a="streak">${moonMini(stT?stT.f:.12, st.n>=30?'full':'')}${st.n} ${plural(st.n,['день','дня','дней'])} ${stS==='ice'?'· заморожено':'подряд'}</button>` : '';
+  const stBtn = st.n>=2 || (stS==='ice' && st.n>=1) ? `<button class="streak ${stS}" data-a="streak">${moonMini(stT?stT.f:.12, st.n>=30?'full':'', {star:st.n>=30, look:stLook(st.n), tone:stS==='on'})}${st.n} ${plural(st.n,['день','дня','дней'])} ${stS==='ice'?'· заморожено':'подряд'}</button>` : '';
   h += `<div class="top"><div class="sp"><div class="d">Сегодня, ${fmtDay(t)}</div><div class="hint">${WD[t.getDay()]}</div>${stBtn}</div>
     <button class="btn sm ghost" data-a="guide">${icon('book')}Как это работает</button></div>`;
   const daily = Math.max(0, c.dailyToday), pct = daily>0 ? Math.min(100, c.spentToday/daily*100) : (c.spentToday>0?100:0);
@@ -699,8 +722,9 @@ function vHome(){
   const qh = S.ops.filter(o=>o.t==='exp').length < 5 ? `Напишите покупку и сумму — категорию я подберу сам.${canScan()?' Или отсканируйте QR-код с чека.':''} Для дохода — кнопка «+».` : '';
   if(qh || quietOK) h += `<div class="qrow"><div class="qhint">${qh}</div>${quietOK?'<button class="link" data-a="quiet">Сегодня ничего не тратил</button>':''}</div>`;
 
-  if((S.flags.stSeen||0) > (stT?stT.n:0)) S.flags.stSeen = stT ? stT.n : 0; // серия прервалась — следующий рост снова отметим
-  if(stT && stT.n > (S.flags.stSeen||0)) h += `<div class="alert st"><div class="row">${moonMini(stT.f)}<div class="sp"><b>${stT.n===2?'Появилась луна':'Луна выросла'} — ${stT.name.toLowerCase()}</b>${st.n} ${plural(st.n,['день','дня','дней'])} подряд ведёте учёт.</div><button class="btn sm" data-a="streak">Смотреть</button></div></div>`;
+  const stM = stMilestone(st.n);
+  if((S.flags.stSeen||0) > (stM?stM.n:0)) S.flags.stSeen = stM ? stM.n : 0; // серия прервалась — следующие отметки снова покажем
+  if(stM && stM.n > (S.flags.stSeen||0)) h += `<div class="alert st"><div class="row">${moonMini(stT.f, '', {star:st.n>=30, look:stLook(st.n)})}<div class="sp"><b>${stM.title}</b>${stM.text}</div><button class="btn sm" data-a="streak">Смотреть</button></div></div>`;
   if(c.living < 0) h += `<div class="alert bad"><b>План не сходится</b>Обязательные платежи и копилка больше дохода на ${money(-c.living)}. Откройте «План» и уменьшите взносы.</div>`;
   if(c.saveDue > 0) h += `<div class="alert good"><div class="row"><div class="sp"><b>Сначала себе ${qb('save')}</b>Отложите ${money(c.saveDue)} в копилку. Эта сумма уже вычтена из лимита.</div><button class="btn sm" data-a="saveDue">Отложил</button></div></div>`;
   h += forecastHTML(c);
@@ -765,6 +789,39 @@ const ST_TIERS = [
   {n:30, name:'Полнолуние',      f:1},
 ];
 const FREEZE_MAX = 2;
+// После полнолуния: каждые 30 дней — звезда, а на особых отметках луна меняет вид
+const ST_SPECIAL = [
+  {n:50,  k:'halo', name:'Луна с ореолом', short:'ореол вокруг луны', text:'50 дней подряд — вокруг луны появился ореол.'},
+  {n:100, k:'blue', name:'Голубая луна',   short:'голубая луна',      text:'100 дней подряд. Это редкость — как настоящая голубая луна.'},
+  {n:365, k:'gold', name:'Год под луной',  short:'золотая луна',      text:'Целый год учёта без перерыва. Луна стала золотой.'},
+];
+const stCycles = n => Math.floor(n / 30);
+function stLook(n){ let l = null; ST_SPECIAL.forEach(x=>{ if(n >= x.n) l = x; }); return l; }
+// последняя достигнутая отметка — для карточки на главной
+function stMilestone(n){
+  const dd = `${n} ${plural(n,['день','дня','дней'])} подряд`, c = stCycles(n), tr = stTier(n), sp = stLook(n);
+  const all = [];
+  if(tr) all.push({n:tr.n, title:(tr.n===2?'Появилась луна':'Луна выросла')+' — '+tr.name.toLowerCase(),
+    text: tr.n===30 ? `${dd}. Вокруг луны зажглась первая звезда.` : `${dd} ведёте учёт.`});
+  if(c >= 2) all.push({n:c*30, title:'Зажглась новая звезда', text:`${c} ${plural(c,['полный цикл','полных цикла','полных циклов'])} — ${dd}.`});
+  if(sp) all.push({n:sp.n, title:sp.name, text:sp.text});
+  return all.sort((a,b)=>b.n-a.n)[0] || null;
+}
+// большая луна для шторки: растущая, с ореолом и звёздами по кругу (12 мест — как месяцы в году)
+function stMoonBig(n){
+  const tr = stTier(n), f = tr ? tr.f : .06, lk = stLook(n), c = stCycles(n);
+  const G = lk && lk.k==='blue' ? 'Blue' : lk && lk.k==='gold' ? 'Gold' : '';
+  const r = 34, rx = Math.abs(1 - 2*f) * r, sw = f > .5 ? 1 : 0;
+  let h = `<circle cx="50" cy="50" r="50" fill="url(#mGlow${G})"/>`;
+  if(lk) h += `<circle cx="50" cy="50" r="43" fill="none" style="stroke:var(--${G==='Blue'?'ice':G==='Gold'?'gold':'m3'})" stroke-width="1" opacity=".6"/>`;
+  h += `<circle cx="50" cy="50" r="${r}" style="fill:var(--m-dark);stroke:var(--m-rim)" stroke-width=".8"/>`;
+  h += `<path class="lit" d="M50 ${50-r}A${r} ${r} 0 0 1 50 ${50+r}A${rx.toFixed(2)} ${r} 0 0 ${sw} 50 ${50-r}Z" fill="url(#mLit${G})"/>`;
+  if(c >= 1) for(let i = 0; i < 12; i++){
+    const a = -Math.PI/2 + i*Math.PI/6, x = (50 + 58*Math.cos(a)).toFixed(1), y = (50 + 58*Math.sin(a)).toFixed(1);
+    h += i < c ? `<path class="star" d="${sparkle(+x,+y,5.5)}"/>` : `<circle class="slot" cx="${x}" cy="${y}" r="1.4"/>`;
+  }
+  return `<svg class="moon st-moon" viewBox="-16 -16 132 132" aria-hidden="true">${h}</svg>`;
+}
 function stTier(n){ let t = null; ST_TIERS.forEach(x=>{ if(n >= x.n) t = x; }); return t; }
 function streakInfo(){
   const t = today0(), tk = ymd(t);
@@ -796,7 +853,7 @@ function shStreak(){
   const dd = n => `${n} ${plural(n,['день','дня','дней'])}`;
   const WS = ['вс','пн','вт','ср','чт','пт','сб'];
   const stateTxt = st.n === 0 ? 'Серия начнётся с первой записи. Запишите трату или нажмите «Сегодня ничего не тратил».'
-    : ss === 'on' ? 'Сегодня уже отмечено. Завтра луна подрастёт.'
+    : ss === 'on' ? (st.n < 30 ? 'Сегодня уже отмечено. Завтра луна подрастёт.' : 'Сегодня уже отмечено. Серия продолжается.')
     : ss === 'ice' ? 'Вчера был пропуск — серия не сгорела, а замёрзла: списался один запас. Отметьтесь сегодня, чтобы она пошла дальше.'
     : 'Сегодня ещё не отмечено. Запишите любую трату или нажмите «Сегодня ничего не тратил».';
   let week = '';
@@ -805,15 +862,29 @@ function shStreak(){
     const c = st.act.has(k) ? 'on' : st.frozen.has(k) ? 'ice' : i === 0 ? 'today' : 'off';
     week += `<div class="st-day ${c}"><i>${c==='on'?icon('check'):c==='ice'?icon('snow'):''}</i><span>${i===0?'сег.':WS[d.getDay()]}</span></div>`;
   }
-  return `<div class="st-head">${moonSVG(cur?cur.f:.06, false, '', true)}
+  const c = stCycles(st.n), lk = stLook(st.n);
+  let tierTxt;
+  if(st.n < 30) tierTxt = `${cur?cur.name:'Новолуние'}${next?` · до «${next.name}» ещё ${dd(next.n-st.n)}`:''}`;
+  else {
+    const nStar = (c+1)*30, nSp = ST_SPECIAL.find(x=>x.n > st.n);
+    const goal = nSp && nSp.n <= nStar ? `до «${nSp.name}» ещё ${dd(nSp.n-st.n)}` : `до новой звезды ещё ${dd(nStar-st.n)}`;
+    tierTxt = `${lk?lk.name:'Полнолуние'} · ${c} ${plural(c,['звезда','звезды','звёзд'])}<br>${goal}`;
+  }
+  const after = [
+    {on:c>=1, ic:starIcon(), t:'<b>Каждые 30 дней</b> — новая звезда'},
+    ...ST_SPECIAL.map(x=>({on:st.n>=x.n, ic:moonMini(1,'',{look:x}), t:`<b>${x.n} дней</b> — ${x.short}`})),
+  ];
+  return `<div class="st-head">${stMoonBig(st.n)}
     <div class="num">${dd(st.n)} подряд</div>
-    <div class="tier">${cur?cur.name:'Новолуние'}${next?` · до «${next.name}» ещё ${dd(next.n-st.n)}`:' · луна полная, просто держите серию'}</div></div>
+    <div class="tier">${tierTxt}</div></div>
   <div class="st-state ${ss}">${stateTxt}</div>
   <div class="sec" style="margin-top:18px">Последние 7 дней</div>
   <div class="card"><div class="st-week">${week}</div></div>
   <div class="sec">Как растёт луна</div>
   <div class="card"><div class="st-path">${ST_TIERS.map(x=>`<div class="st-step ${st.n>=x.n?'on':''} ${cur===x?'cur':''}"><b>${moonMini(x.f)}</b><span>${x.n}</span></div>`).join('')}</div>
     <div class="hint" style="font-size:12.5px;margin-top:8px;text-align:center">дней подряд</div></div>
+  <div class="sec">После полнолуния</div>
+  <div class="card">${after.map(x=>`<div class="st-sp ${x.on?'on':''}">${x.ic}<span>${x.t}</span></div>`).join('')}</div>
   <div class="sec">Заморозка</div>
   <div class="card"><div class="row"><div class="sp"><b>Запас пропусков: ${st.fr} из ${FREEZE_MAX}</b><div class="hint" style="font-size:13px;margin-top:2px">Пропустили день — серия замёрзнет, а не сгорит. Новый запас — за каждые 7 дней подряд.</div></div>
     <div class="st-flakes">${Array.from({length:FREEZE_MAX},(_,i)=>`<i class="${i<st.fr?'on':''}">${icon('snow')}</i>`).join('')}</div></div></div>
@@ -1421,7 +1492,7 @@ function shGuide(){
   <p><b>Чек.</b> Кнопка с рамкой рядом со строкой ввода открывает камеру: наведите на QR-код кассового чека — сумма и дата подставятся сами.</p>
   <p><b>Частые траты.</b> То, что вы покупаете регулярно, появится кнопками под строкой ввода — записывается одним нажатием.</p>
   <p><b>Ошиблись?</b> Сразу после записи нажмите «Отменить». Или откройте «Историю» и нажмите на запись, чтобы изменить её.</p>
-  <p><b>Серия.</b> Луна под датой растёт, пока вы отмечаетесь каждый день: за 30 дней — до полной. Пропуск одного дня не страшен — серия замёрзнет, а не сгорит. Нажмите на неё, чтобы увидеть подробности.</p>
+  <p><b>Серия.</b> Луна под датой растёт, пока вы отмечаетесь каждый день: за 30 дней — до полной, дальше вокруг неё зажигаются звёзды. Пропуск одного дня не страшен — серия замёрзнет, а не сгорит. Нажмите на неё, чтобы увидеть подробности.</p>
   <p><b>Свои категории</b> — во вкладке «План» → «Категории трат». <b>Долги</b> — во вкладке «Цели». <b>Выгрузка в Excel и вход по отпечатку</b> — во вкладке «План».</p>
   <h3>Словарик</h3>
   <div class="card">${['limit','moon','living','bills','cats','cushion','goal','inv'].map(k=>`<div class="term"><b>${HELP[k][0]}</b><span class="hint">${esc(HELP[k][1].split('\n\n')[0])}</span></div>`).join('')}</div>
@@ -1546,7 +1617,7 @@ const A = {
   more(){ V.histN += 100; render(); },
   close(){ closeSheet(); render(); },
   help(d){ openSheet({kind:'help', k:d.k}); },
-  streak(){ const tr = stTier(streakInfo().n); if(tr && tr.n > (S.flags.stSeen||0)){ S.flags.stSeen = tr.n; persist(); render(); } openSheet({kind:'streak'}); },
+  streak(){ const m = stMilestone(streakInfo().n); if(m && m.n > (S.flags.stSeen||0)){ S.flags.stSeen = m.n; persist(); render(); } openSheet({kind:'streak'}); },
   guide(){ openSheet({kind:'guide'}); },
   stepsOff(){ S.flags.stepsOff = true; persist(); render(); },
   tgl(d){ SH[d.k] = !SH[d.k]; renderSheet(); },
