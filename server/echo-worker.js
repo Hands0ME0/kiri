@@ -11,7 +11,8 @@
  *
  * Нужно в настройках воркера:
  *  - секрет BOT_TOKEN — токен бота из @BotFather;
- *  - привязка D1 с именем DB.
+ *  - привязка D1 с именем DB;
+ *  - необязательно: переменная OWNER_ID — ваш числовой ID в Telegram. Тогда бот работает только с вами.
  * Таблицы создаются сами при первом запуске, а бот подключается к серверу при первом открытии его адреса.
  */
 
@@ -65,6 +66,11 @@ async function getSetting(env, k) {
 }
 async function setSetting(env, k, v) {
   await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, String(v)).run();
+}
+// Владелец бота: из настройки OWNER_ID, если она задана, иначе тот, кто первым подключил бота.
+async function getOwner(env) {
+  if (env.OWNER_ID && Number(env.OWNER_ID)) return Number(env.OWNER_ID);
+  return Number(await getSetting(env, 'owner_id')) || null;
 }
 async function getConn(env, id) {
   if (!id) return null;
@@ -152,8 +158,8 @@ async function webhook(req, env) {
 /* ===== Подключение бота в «Телеграм для бизнеса» ===== */
 
 async function onConnection(c, env) {
-  const owner = await getSetting(env, 'owner_id');
-  if (owner && Number(owner) !== c.user.id) {
+  const owner = await getOwner(env);
+  if (owner && owner !== c.user.id) {
     // Бот личный: чужие подключения не сохраняем.
     if (c.is_enabled) await tg(env, 'sendMessage', { chat_id: c.user_chat_id, text: 'Этот бот личный и уже подключён к другому аккаунту. Отключите его в настройках «Телеграм для бизнеса».' });
     return;
@@ -266,9 +272,9 @@ async function onDeleted(d, env) {
 
 async function onBotChat(m, env) {
   if (!m.chat || m.chat.type !== 'private' || !m.text) return;
-  const owner = await getSetting(env, 'owner_id');
+  const owner = await getOwner(env);
   let text;
-  if (owner && Number(owner) === m.from.id) {
+  if (owner && owner === m.from.id) {
     const on = await env.DB.prepare('SELECT 1 FROM conns WHERE user_id = ? AND enabled = 1').bind(m.from.id).first();
     text = (on ? 'Echo работает и сохраняет ваши личные чаты. Архив: Kiri → Echo.' : 'Echo сейчас отключён. Чтобы включить, добавьте меня в Настройки → Телеграм для бизнеса → Чат-боты.')
       + `\n\nАдрес сервера для Kiri → Echo (нажмите, чтобы скопировать):\n<code>${esc(await getSetting(env, 'origin') || '')}</code>`;
@@ -299,7 +305,7 @@ async function cleanup(env) {
 async function api(req, url, env) {
   const user = await checkInitData(req.headers.get('X-Init-Data'), env.BOT_TOKEN);
   if (!user) return json({ error: 'auth' }, 401);
-  const owner = Number(await getSetting(env, 'owner_id')) || null;
+  const owner = await getOwner(env);
   const bot = await getSetting(env, 'bot_username');
   const path = url.pathname;
 
