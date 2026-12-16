@@ -56,6 +56,15 @@ summary::-webkit-details-marker{display:none}
 details[open] summary{margin-bottom:6px}
 input.f{width:100%;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:11px 12px;margin:10px 0;outline:none}
 input.f:focus{border-color:var(--link)}
+.ctx{margin-top:10px;padding:10px;border-radius:12px;background:var(--card2);display:flex;flex-direction:column;gap:6px}
+.bub{max-width:82%;padding:6px 10px;border-radius:12px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;align-self:flex-start}
+.bub.me{align-self:flex-end;background:var(--q)}
+.bub.focus{outline:1.5px solid var(--bad)}
+.bub small{display:block;color:var(--hint);font-size:11.5px;margin-top:2px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:8px 0;cursor:pointer}
+.opt input{margin-top:3px;accent-color:var(--link)}
+.person{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.person select{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;max-width:52%}
 .danger{color:var(--bad);font-weight:600;font-size:14px;padding:10px 4px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9;animation:up .2s ease-out}
 @keyframes up{from{opacity:0;transform:translate(-50%,8px)}}
@@ -86,6 +95,8 @@ const I = {
   trash:'<path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',
   clip:'<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  chat:'<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14a5 5 0 0 1 3 5"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
 };
@@ -187,6 +198,7 @@ function viewMain(){
     <div class="seg" role="tablist">${KINDS.map(([k,t]) => `<button role="tab" aria-selected="${k===TAB}" data-tab="${k}">${t}<b>${c[k]||0}</b></button>`).join('')}</div>
     <div id="list">${items}</div>
     ${aboutBlock()}
+    <details id="notif"><summary>${ico('bell')}Уведомления</summary><div class="card" id="notifbox"><div class="spin" style="margin:20px auto"></div></div></details>
     ${ST.admin ? `<details id="fam"><summary>${ico('users')}Доступ для близких</summary><div class="card">
       <p class="hint">Пригласите брата или подругу: у них будет свой архив, свои уведомления. Они не увидят ваши сообщения, а вы их — в Echo.</p>
       <p class="hint">Важно: база хранится в вашем аккаунте Cloudflare. Технически владелец аккаунта может открыть её в панели Cloudflare. Приглашайте тех, кто вам доверяет.</p>
@@ -210,8 +222,10 @@ function card(m){
     <div class="top"><span class="name">${esc(m.chat_name || 'Собеседник')}</span><span class="time" title="Отправлено ${esc(when(m.date))}">${esc(when(m.changed_at || m.date))}</span>
       <button class="icon-btn" data-del="${m.id}" aria-label="Удалить из архива">${ico('trash')}</button></div>
     ${body}
-    ${media || m.has_file ? `<div class="row">${media}<span class="sp"></span>
-      ${m.has_file ? `<button class="btn sm ghost" data-send="${m.id}">${ico('send')}Прислать в чат</button>` : ''}</div>` : ''}</div>`;
+    <div class="row">${media}<span class="sp"></span>
+      ${TAB !== 'onetime' ? `<button class="btn sm ghost" data-ctx="${m.id}">${ico('chat')}Контекст</button>` : ''}
+      ${m.has_file ? `<button class="btn sm ghost" data-send="${m.id}">${ico('send')}Прислать в чат</button>` : ''}</div>
+    <div id="ctx${m.id}"></div></div>`;
 }
 
 /* ================= Действия ================= */
@@ -239,6 +253,18 @@ $app.addEventListener('click', async e => {
   }
   else if(t.id === 'chg'){ viewApi(); }
   else if(t.id === 'diag'){ haptic(); await runDiag(t); }
+  else if(t.dataset.ctx){
+    const box = document.getElementById('ctx' + t.dataset.ctx);
+    if(box.innerHTML){ box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="spin" style="margin:12px auto"></div>';
+    try{
+      const r = await call('/api/context?id=' + t.dataset.ctx);
+      const name = (ITEMS.find(x => x.id === r.focus) || {}).chat_name || 'Собеседник';
+      box.innerHTML = `<div class="ctx">${r.items.length > 1 ? '' : '<div class="hint">Соседних сообщений нет: они пришли до подключения бота или старше 30 дней.</div>'}${r.items.map(x => `
+        <div class="bub${x.from_me ? ' me' : ''}${x.id === r.focus ? ' focus' : ''}">${esc(x.text || (x.media ? '[' + (MEDIA[x.media] || 'вложение') + ']' : ''))}
+          <small>${x.from_me ? 'Вы' : esc(name)} · ${esc(when(x.date))}${x.status === 'deleted' ? ' · удалено' : x.status === 'edited' ? ' · изменено' : ''}</small></div>`).join('')}</div>`;
+    }catch(err){ box.innerHTML = ''; toast('Не удалось загрузить: ' + err.message); }
+  }
   else if(t.id === 'invite'){
     t.disabled = true;
     try{
@@ -270,6 +296,41 @@ $app.addEventListener('click', async e => {
     try{ const r = await call('/api/rehook', {}); toast(r.ok ? 'Сервер заново подключён к боту' : 'Не вышло: ' + r.error); }
     catch(err){ toast('Не получилось: ' + err.message); }
     await runDiag(document.getElementById('diag'));
+  }
+});
+
+/* Настройки уведомлений */
+const RULES = [['normal','Как обычно'],['important','Важный'],['silent','Без уведомлений'],['ignore','Не сохранять']];
+async function loadNotif(){
+  const box = document.getElementById('notifbox'); if(!box) return;
+  let r; try{ r = await call('/api/prefs'); }catch(err){ box.innerHTML = `<p class="hint">Не удалось загрузить: ${esc(err.message)}</p>`; return; }
+  const opt = (v, t, d) => `<label class="opt"><input type="radio" name="mode" value="${v}" ${r.mode === v ? 'checked' : ''}><span><b>${t}</b><br><span class="hint">${d}</span></span></label>`;
+  box.innerHTML = `<div class="lbl" style="margin-top:0">Когда присылать уведомления</div>
+    ${opt('all','Обо всех','Удалили или изменили сообщение — бот пишет вам')}
+    ${opt('important','Только о важных','Уведомления только о людях, отмеченных «Важный». Остальное молча попадает в архив')}
+    ${opt('quiet','Тихий режим','Никаких уведомлений, всё только в архиве. Исчезающие по ответу всё равно приходят')}
+    <div class="lbl" style="margin-top:14px">Люди</div>
+    <p class="hint" style="margin-top:4px">«Важный» — уведомлять всегда. «Без уведомлений» — только в архив. «Не сохранять» — ничего не хранить, уже сохранённое удалится.</p>
+    ${r.chats.length ? r.chats.map(c => `<div class="person"><span class="name" style="font-weight:500">${esc(c.chat_name || 'Без имени')}</span>
+      <select data-chat="${c.chat_id}" data-name="${esc(c.chat_name || '')}" data-prev="${c.rule}">${RULES.map(([v,t]) => `<option value="${v}" ${c.rule === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')
+      : '<p class="hint">Пока пусто: человек появится здесь, когда напишет вам.</p>'}`;
+}
+$app.addEventListener('change', async e => {
+  const el = e.target;
+  if(el.name === 'mode'){
+    try{ await call('/api/prefs', {mode: el.value}); haptic(); toast('Сохранено'); }catch(err){ toast('Не получилось: ' + err.message); }
+  }
+  if(el.dataset.chat){
+    const save = async () => {
+      try{ await call('/api/rule', {chat_id: +el.dataset.chat, rule: el.value, chat_name: el.dataset.name}); el.dataset.prev = el.value; haptic(); toast(el.value === 'ignore' ? 'Переписка удалена и больше не сохраняется' : 'Сохранено'); }
+      catch(err){ el.value = el.dataset.prev; toast('Не получилось: ' + err.message); }
+    };
+    if(el.value === 'ignore'){
+      const text = `Не сохранять переписку с «${el.dataset.name}»? Уже сохранённое с этим человеком удалится.`;
+      const ok = await new Promise(res => { if(inTg && ver('6.2')) tg.showConfirm(text, res); else res(confirm(text)); });
+      if(ok) save(); else el.value = el.dataset.prev;
+    }
+    else save();
   }
 });
 
@@ -318,7 +379,10 @@ async function runDiag(btn){
   if(btn) btn.disabled = false;
 }
 
-document.addEventListener('toggle', e => { if(e.target.id === 'fam' && e.target.open) loadMembers(); }, true);
+document.addEventListener('toggle', e => {
+  if(e.target.id === 'fam' && e.target.open) loadMembers();
+  if(e.target.id === 'notif' && e.target.open) loadNotif();
+}, true);
 
 async function loadList(more){
   try{
