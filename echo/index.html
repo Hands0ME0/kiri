@@ -157,8 +157,8 @@ function viewNotConnected(){
     <div class="card">
       <h2>Как включить</h2>
       <ol>
-        <li>Нужен Telegram Premium: без него бизнес-функции недоступны.</li>
-        <li>Откройте <b>Настройки → Телеграм для бизнеса → Чат-боты</b>.</li>
+        <li>Обновите Телеграм до последней версии.</li>
+        <li>Откройте <b>Настройки → Автоматизация чатов</b>.</li>
         <li>Добавьте <b>${esc(bot)}</b> и выберите, какие чаты ему доступны.</li>
         <li>Вернитесь сюда: архив начнёт заполняться.</li>
       </ol>
@@ -169,7 +169,7 @@ function viewNotConnected(){
 
 function aboutBlock(){
   return `<details><summary>${ico('info')}Как это работает</summary><div class="card hint">
-    <p>Через «Телеграм для бизнеса» Телеграм присылает боту копию каждого сообщения из ваших личных чатов. Сервер хранит их в вашей собственной базе: доступа к ней нет ни у кого, кроме вас.</p>
+    <p>Через «Автоматизацию чатов» Телеграм присылает боту копию каждого сообщения из ваших личных чатов. Сервер хранит их в вашей собственной базе: доступа к ней нет ни у кого, кроме вас.</p>
     <p>Когда собеседник удаляет сообщение, Телеграм сообщает только его номер. Echo находит сохранённую копию и присылает её вам в чат с ботом.</p>
     <p><b>Исчезающие фото и видео</b> боту сами не приходят. Ответьте на такое сообщение (свайп влево), и копия придёт вместе с ответом. Телеграм может закрыть эту возможность в любой момент.</p>
     <p>Не сохраняются: группы, каналы, секретные чаты, ваши собственные сообщения и всё, что пришло до подключения. Обычные сообщения хранятся ${ST && ST.keepDays || 30} дней, удалённые, изменённые и исчезающие — пока вы их не удалите.</p>
@@ -180,12 +180,14 @@ function viewMain(){
   const c = ST.counts || {};
   const items = ITEMS.length ? ITEMS.map(card).join('') + (MORE ? `<button class="btn ghost wide" id="more">Показать ещё</button>` : '')
     : `<div class="empty">${{deleted:'Удалённых сообщений пока нет',edited:'Изменённых сообщений пока нет',onetime:'Исчезающих пока нет. Ответьте на исчезающее фото или видео, и оно сохранится'}[TAB]}</div>`;
-  $app.innerHTML = header(`<div class="status"><span class="dot ${ST.connected ? '' : 'off'}"></span>${ST.connected ? 'Работает, сохраняет личные чаты' : 'Отключён в настройках «Телеграм для бизнеса». Архив сохранён'}</div>`) + `
+  $app.innerHTML = header(`<div class="status"><span class="dot ${ST.connected ? '' : 'off'}"></span>${ST.connected ? 'Работает, сохраняет личные чаты' : 'Не подключён к вашему аккаунту'}</div>`) + `
+    ${ST.connected ? '' : `<div class="card"><h2>Бот не подключён</h2><p class="hint">Добавьте <b>@${esc(ST.bot || 'бота')}</b> в <b>Настройки → Автоматизация чатов</b>. Если он там уже есть, нажмите «Проверить связь»: я покажу, что видит сервер.</p><button class="btn wide" id="diag">Проверить связь</button><div id="diagbox"></div></div>`}
     <div class="seg" role="tablist">${KINDS.map(([k,t]) => `<button role="tab" aria-selected="${k===TAB}" data-tab="${k}">${t}<b>${c[k]||0}</b></button>`).join('')}</div>
     <div id="list">${items}</div>
     ${aboutBlock()}
     <details><summary>${ico('trash')}Управление архивом</summary><div class="card">
       <p class="hint">Сервер: ${esc(API)}</p>
+      ${ST.connected ? `<button class="btn ghost wide" id="diag">Проверить связь</button><div id="diagbox"></div>` : ''}
       <button class="danger" id="wipe">Очистить весь архив</button><br>
       <button class="danger" style="color:var(--hint)" id="chg">Сменить адрес сервера</button>
     </div></details>`;
@@ -228,7 +230,46 @@ $app.addEventListener('click', async e => {
     });
   }
   else if(t.id === 'chg'){ viewApi(); }
+  else if(t.id === 'diag'){ haptic(); await runDiag(t); }
+  else if(t.id === 'rehook'){
+    t.disabled = true;
+    try{ const r = await call('/api/rehook', {}); toast(r.ok ? 'Сервер заново подключён к боту' : 'Не вышло: ' + r.error); }
+    catch(err){ toast('Не получилось: ' + err.message); }
+    await runDiag(document.getElementById('diag'));
+  }
 });
+
+/* Проверка связи: что видит сервер и что о нём говорит Телеграм */
+const KIND_RU = {business_connection:'подключение бота', business_message:'сообщение из чата', edited_business_message:'изменение сообщения', deleted_business_messages:'удаление сообщений', message:'сообщение боту'};
+async function runDiag(btn){
+  const box = document.getElementById('diagbox'); if(!box) return;
+  if(btn) btn.disabled = true;
+  box.innerHTML = '<div class="spin" style="margin:20px auto"></div>';
+  let d;
+  try{ d = await call('/api/diag'); }
+  catch(err){ box.innerHTML = `<p class="hint" style="color:var(--bad)">Сервер не ответил: ${esc(err.message)}</p>`; if(btn) btn.disabled = false; return; }
+  const ok = (good, text) => `<li style="color:${good ? 'var(--good)' : 'var(--bad)'}"><span style="color:var(--text)">${text}</span></li>`;
+  const rows = [];
+  rows.push(ok(d.secretary, d.secretary ? 'Режим секретаря у бота включён' : 'Режим секретаря у бота <b>выключен</b>: @BotFather → бот → Bot Settings → Mode Settings → Secretary Mode'));
+  const w = d.webhook;
+  if(!w) rows.push(ok(false, 'Не удалось спросить Телеграм о сервере'));
+  else {
+    rows.push(ok(w.same, w.same ? 'Телеграм отправляет события на этот сервер' : 'Телеграм отправляет события <b>не сюда</b>. Нажмите «Переподключить» ниже'));
+    if(w.error) rows.push(ok(false, `Последняя ошибка доставки (${esc(when(w.error_at))}): ${esc(w.error)}`));
+    if(w.pending) rows.push(ok(false, `Ждут доставки: ${w.pending}`));
+  }
+  const lu = d.last_update;
+  rows.push(ok(!!lu, lu ? `Последнее событие от Телеграма: ${esc(KIND_RU[lu.kind] || lu.kind)}, ${esc(when(lu.at))}` : 'От Телеграма ещё не пришло ни одного события'));
+  if(d.last_unknown) rows.push(ok(false, `Пришло событие незнакомого типа «${esc(d.last_unknown.kind)}» (${esc(when(d.last_unknown.at))}). Пришлите это разработчику`));
+  const mine = d.conns.filter(c => c.mine);
+  rows.push(ok(mine.some(c => c.enabled === 1), mine.length ? (mine.some(c => c.enabled === 1) ? 'Ваше подключение активно' : 'Бот был подключён, но сейчас отключён в настройках') : 'Сервер не получал сигнал о подключении бота'));
+  if(d.conns.some(c => !c.mine)) rows.push(ok(false, 'Был отклонён чужой аккаунт, который пытался подключить бота'));
+  rows.push(`<li><span>Сообщений в базе: ${d.total}</span></li>`);
+  box.innerHTML = `<ul style="padding-left:20px;margin:12px 0">${rows.join('')}</ul>
+    <button class="btn ghost wide" id="rehook">Переподключить сервер к боту</button>
+    <p class="hint">Если бот уже стоит в «Автоматизации чатов», а подключения сервер не видит: удалите бота оттуда и добавьте заново.</p>`;
+  if(btn) btn.disabled = false;
+}
 
 async function loadList(more){
   try{
