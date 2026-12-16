@@ -131,13 +131,17 @@ function viewApi(err){
     <div class="card">
       <h2>Адрес сервера</h2>
       <p class="hint">Бот присылает его в чат после подключения: нажмите на адрес, он скопируется. Выглядит так: <b>https://kiri-echo.имя.workers.dev</b>. Вводится один раз.</p>
-      <form id="f"><input class="f" name="u" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(API)}" required>
+      <form id="f"><input class="f" name="u" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…workers.dev" value="${esc(API)}" required>
       ${err ? `<p class="hint" style="color:var(--bad)">${esc(err)}</p>` : ''}
       <button class="btn wide">Подключить</button></form>
     </div>`;
   document.getElementById('f').onsubmit = e => {
     e.preventDefault();
-    API = e.target.u.value.trim().replace(/\/+$/,'');
+    let v = e.target.u.value.trim();
+    if(/t\.me|telegram\.(org|me)/i.test(v)) return viewApi('Это ссылка на Телеграм, а нужен адрес сервера на Cloudflare. Он заканчивается на workers.dev: возьмите его из сообщения бота «Echo подключён» или в Cloudflare → Workers & Pages → kiri-echo.');
+    if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try{ v = new URL(v).origin; }catch(err){ return viewApi('Не похоже на адрес. Он выглядит так: https://kiri-echo.имя.workers.dev'); }
+    API = v;
     localStorage.setItem('kiri_echo_api', API);
     start();
   };
