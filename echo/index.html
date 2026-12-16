@@ -130,7 +130,7 @@ function viewApi(err){
   $app.innerHTML = header(`<p class="hint">Сохраняет удалённые, изменённые и исчезающие сообщения из ваших личных чатов.</p>`) + `
     <div class="card">
       <h2>Адрес сервера</h2>
-      <p class="hint">Его показывает страница настройки сервера (адрес /setup), например <b>https://kiri-echo.имя.workers.dev</b>. Вводится один раз.</p>
+      <p class="hint">Бот присылает его в чат после подключения: нажмите на адрес, он скопируется. Выглядит так: <b>https://kiri-echo.имя.workers.dev</b>. Вводится один раз.</p>
       <form id="f"><input class="f" name="u" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(API)}" required>
       ${err ? `<p class="hint" style="color:var(--bad)">${esc(err)}</p>` : ''}
       <button class="btn wide">Подключить</button></form>

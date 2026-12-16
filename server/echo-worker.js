@@ -12,7 +12,7 @@
  * Нужно в настройках воркера:
  *  - секрет BOT_TOKEN — токен бота из @BotFather;
  *  - привязка D1 с именем DB.
- * Таблицы создаются сами при первом запуске.
+ * Таблицы создаются сами при первом запуске, а бот подключается к серверу при первом открытии его адреса.
  */
 
 const KEEP_DAYS = 30; // обычные сообщения храним 30 дней; удалённые, изменённые и исчезающие — пока не удалите сами
@@ -25,11 +25,12 @@ export default {
       if (!env.BOT_TOKEN) return page('Не задан секрет BOT_TOKEN. Добавьте его в Settings → Variables and Secrets.', 500);
       if (!env.DB) return page('Не подключена база. Добавьте привязку D1 с именем DB в Settings → Bindings.', 500);
       await ensureSchema(env);
+      if (url.pathname !== '/webhook') await ensureWebhook(url.origin, env);
 
       if (url.pathname === '/webhook' && req.method === 'POST') return await webhook(req, env);
       if (url.pathname === '/setup') return await setup(url, env);
       if (url.pathname.startsWith('/api/')) return withCors(await api(req, url, env));
-      return page('Kiri Echo работает. Чтобы подключить бота, откройте адрес /setup.');
+      return await setup(url, env);
     } catch (e) {
       console.log('error', e && e.stack || e);
       const body = { error: String(e && e.message || e) };
@@ -93,16 +94,32 @@ async function webhookSecret(env) {
   return hex(d).slice(0, 48);
 }
 
-async function setup(url, env) {
+// Сообщаем Telegram, куда присылать сообщения. Делается само при первом открытии адреса сервера
+// и повторяется, только если адрес сервера сменился.
+let hookChecked = false;
+async function ensureWebhook(origin, env, force) {
+  if (hookChecked && !force) return true;
+  if (!force && await getSetting(env, 'hook_url') === `${origin}/webhook`) { hookChecked = true; return true; }
   const me = await tg(env, 'getMe');
-  if (!me.ok) return page('Telegram не принял токен. Проверьте секрет BOT_TOKEN: ' + (me.description || ''), 500);
+  if (!me.ok) return me;
   await setSetting(env, 'bot_username', me.result.username);
   const hook = await tg(env, 'setWebhook', {
-    url: `${url.origin}/webhook`,
+    url: `${origin}/webhook`,
     secret_token: await webhookSecret(env),
     allowed_updates: ['message', 'business_connection', 'business_message', 'edited_business_message', 'deleted_business_messages'],
   });
-  if (!hook.ok) return page('Не удалось подключить сервер к боту: ' + (hook.description || ''), 500);
+  if (!hook.ok) return hook;
+  await setSetting(env, 'hook_url', `${origin}/webhook`);
+  await setSetting(env, 'origin', origin);
+  hookChecked = true;
+  return true;
+}
+
+async function setup(url, env) {
+  const me = await tg(env, 'getMe');
+  if (!me.ok) return page('Telegram не принял токен. Проверьте секрет BOT_TOKEN: ' + (me.description || ''), 500);
+  const hook = await ensureWebhook(url.origin, env, url.pathname === '/setup');
+  if (hook !== true) return page('Не удалось подключить сервер к боту: ' + (hook.description || ''), 500);
   const lines = [
     `Готово. Бот @${me.result.username} подключён к этому серверу.`,
     '',
@@ -147,7 +164,8 @@ async function onConnection(c, env) {
   const text = c.is_enabled
     ? '<b>Echo подключён.</b>\nТеперь я сохраняю сообщения из ваших личных чатов. Если собеседник удалит или изменит сообщение, я пришлю его сюда.\n\n'
       + '<b>Исчезающие фото и видео.</b> Ответьте на такое сообщение (свайп влево, можно не открывая), и я пришлю его копию.\n\n'
-      + 'Архив: Kiri → Echo.'
+      + 'Архив: Kiri → Echo. Адрес сервера, который он попросит (нажмите, чтобы скопировать):\n'
+      + `<code>${esc(await getSetting(env, 'origin') || '')}</code>`
     : '<b>Echo отключён.</b> Новые сообщения больше не сохраняются. Архив остался, его можно очистить в Kiri → Echo.';
   await tg(env, 'sendMessage', { chat_id: c.user_chat_id, text, parse_mode: 'HTML' });
 }
@@ -252,14 +270,15 @@ async function onBotChat(m, env) {
   let text;
   if (owner && Number(owner) === m.from.id) {
     const on = await env.DB.prepare('SELECT 1 FROM conns WHERE user_id = ? AND enabled = 1').bind(m.from.id).first();
-    text = on ? 'Echo работает и сохраняет ваши личные чаты. Архив: Kiri → Echo.' : 'Echo сейчас отключён. Чтобы включить, добавьте меня в Настройки → Телеграм для бизнеса → Чат-боты.';
+    text = (on ? 'Echo работает и сохраняет ваши личные чаты. Архив: Kiri → Echo.' : 'Echo сейчас отключён. Чтобы включить, добавьте меня в Настройки → Телеграм для бизнеса → Чат-боты.')
+      + `\n\nАдрес сервера для Kiri → Echo (нажмите, чтобы скопировать):\n<code>${esc(await getSetting(env, 'origin') || '')}</code>`;
   } else if (owner) {
     text = 'Этот бот личный.';
   } else {
     text = 'Echo сохраняет удалённые, изменённые и исчезающие сообщения из ваших личных чатов.\n\n'
       + 'Как включить: Настройки → Телеграм для бизнеса → Чат-боты → добавьте этого бота. Нужен Telegram Premium.';
   }
-  await tg(env, 'sendMessage', { chat_id: m.chat.id, text });
+  await tg(env, 'sendMessage', { chat_id: m.chat.id, text, parse_mode: 'HTML' });
 }
 
 async function sendMedia(env, chatId, type, fileId, caption) {
