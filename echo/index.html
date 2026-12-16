@@ -222,7 +222,7 @@ $app.addEventListener('click', async e => {
   else if(t.id === 'more'){ await loadList(true); }
   else if(t.dataset.send){
     t.disabled = true;
-    try{ const r = await call('/api/send', {id: +t.dataset.send}); toast(r.ok ? 'Отправлено в чат с ботом' : 'Телеграм не принял файл'); }
+    try{ const r = await call('/api/send', {id: +t.dataset.send}); toast(r.ok ? 'Отправлено в чат с ботом' : 'Телеграм не принял файл: ' + (r.error || 'без объяснения')); }
     catch(err){ toast('Не получилось: ' + err.message); }
     t.disabled = false;
   }
@@ -307,6 +307,7 @@ async function runDiag(btn){
   const lu = d.last_update;
   rows.push(ok(!!lu, lu ? `Последнее событие от Телеграма: ${esc(KIND_RU[lu.kind] || lu.kind)}, ${esc(when(lu.at))}` : 'От Телеграма ещё не пришло ни одного события'));
   if(d.last_unknown) rows.push(ok(false, `Пришло событие незнакомого типа «${esc(d.last_unknown.kind)}» (${esc(when(d.last_unknown.at))}). Пришлите это разработчику`));
+  if(d.last_send_error) rows.push(ok(false, `Последняя ошибка отправки файла (${esc(when(d.last_send_error.at))}): ${esc(d.last_send_error.error)}`));
   const mine = d.conns.filter(c => c.mine);
   rows.push(ok(mine.some(c => c.enabled === 1), mine.length ? (mine.some(c => c.enabled === 1) ? 'Ваше подключение активно' : 'Бот был подключён, но сейчас отключён в настройках') : 'Сервер не получал сигнал о подключении бота'));
   if(d.conns.some(c => !c.mine)) rows.push(ok(false, 'Был отклонён чужой аккаунт, который пытался подключить бота'));
