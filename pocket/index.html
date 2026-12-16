@@ -153,6 +153,10 @@ label.f>span{display:block;font-size:13px;color:var(--hint);margin:0 0 6px 2px}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .cat{background:var(--card2);border-radius:12px;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;text-align:center;border:1.5px solid transparent;line-height:1.2}
 .cat.on{border-color:var(--text)}
+.cat.new{background:none;border:1.5px dashed color-mix(in srgb,var(--hint) 55%,transparent);color:var(--hint)}
+.pctbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--card2);margin:10px 0 4px;gap:2px}
+.pctbar i{display:block;height:100%;background:var(--moon);opacity:.85}
+.pctbar i.o{background:var(--hint);opacity:.5}
 .amount-in{font-size:40px;font-weight:700;text-align:center;background:transparent;border:0;outline:none;width:100%;letter-spacing:-.03em;padding:6px 0}
 .amount-in::placeholder{color:var(--hint);opacity:.5}
 .tgl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0 2px}
@@ -651,7 +655,7 @@ const HELP = {
   limit:['Можно потратить сегодня','Сколько можно потратить сегодня, чтобы денег на жизнь хватило до следующей зарплаты. Считается просто: оставшиеся деньги на жизнь делим на оставшиеся дни.\n\nПотратили меньше — завтра лимит вырастет. Потратили больше — завтра он уменьшится. Ничего не «сгорает».'],
   living:['Деньги на жизнь','То, что остаётся от дохода после обязательных платежей и копилки. Из этих денег вы платите за еду, транспорт, кафе, покупки — всё повседневное.'],
   bills:['Обязательные платежи','Регулярные расходы, которые нельзя пропустить: аренда, коммуналка, связь, кредит, подписки. Деньги на них откладываются заранее, поэтому в лимит на день они уже не входят.\n\nКогда заплатили — нажмите «Оплатил». Если сумма отличалась, впишите настоящую: разница учтётся.'],
-  cats:['Категории трат','Деньги на жизнь разделены по категориям: продукты, кафе, транспорт и так далее. Полоска показывает, сколько из выделенного на категорию уже потрачено.\n\nУшли в минус в одной категории — не страшно: просто в других придётся потратить меньше. Проценты можно поменять в «Моём плане».'],
+  cats:['Категории трат','Деньги на жизнь разделены по категориям: продукты, кафе, транспорт и так далее. Полоска показывает, сколько из выделенного на категорию уже потрачено.\n\nУшли в минус в одной категории — не страшно: просто в других придётся потратить меньше. Категории и проценты меняются в Профиле → «Категории трат».'],
   save:['Сначала себе','Правило: как только пришли деньги — сразу отложить заранее выбранную сумму, а тратить то, что осталось. Так копить получается даже с небольшим доходом.\n\nПереведите деньги на накопительный счёт или вклад и нажмите «Отложил».'],
   cushion:['Подушка безопасности','Запас денег на случай, если доход внезапно пропадёт: болезнь, увольнение, поломка машины. Обычно это расходы за 3–6 месяцев.\n\nДержат её там, откуда можно быстро забрать: на накопительном счёте. В акции и долгие вклады подушку не кладут.'],
   goal:['Цели','Накопления на что-то конкретное: поездку, технику, первый взнос. Укажите сумму и дату — Pocket посчитает, сколько откладывать в месяц, и сам учтёт это в лимите на день.'],
@@ -707,7 +711,7 @@ function goTo(k){
   V.sub = null;
   if(k==='inv' || k==='debts'){ V.tab = 'goals'; V.goalSeg = k; }
   else if(k==='save'){ V.tab = 'goals'; V.goalSeg = 'save'; }
-  else if(['plan','data','subs','periods'].includes(k)){ V.tab = 'me'; V.sub = k; }
+  else if(['plan','cats','data','subs','periods'].includes(k)){ V.tab = 'me'; V.sub = k; }
   else V.tab = TABS.some(x=>x[0]===k) ? k : 'home';
 }
 function vNav(){
@@ -1157,7 +1161,7 @@ function vPlan(){
     <div class="hint" style="margin-top:4px">${S.bills.length ? S.bills.map(b=>`${esc(b.name)} — ${money(b.amount)}, ${b.day}-го`).join('<br>') : 'Нет'}</div></div>
   <div class="card"><div class="row"><b class="sp">Копилка · ${money(saveM)}</b>${edit(3)}</div>
     <div class="hint" style="margin-top:4px">${S.goals.map(g=>`${esc(g.cushion?'Подушка':g.name)} — ${money(goalMonthly(g))}`).join('<br>') || 'Нет целей'}</div></div>
-  <div class="card"><div class="row"><b class="sp">Категории трат</b>${edit(4)}</div>
+  <div class="card"><div class="row"><b class="sp">Категории трат</b><button class="link" data-a="go" data-k="cats">Изменить</button></div>
     <div class="hint" style="margin-top:4px">${S.cats.map(c=>`${esc(c.name)} — ${c.pct}%`).join('<br>')}</div></div>
 `;
   return h;
@@ -1356,8 +1360,8 @@ function shSum(){
 function vMe(){
   const sub = V.sub;
   if(sub){
-    const T = {plan:'Мой план', data:'Данные и защита', subs:'Подписки', periods:'Итоги периодов', inv:''}[sub];
-    const body = ({plan:vPlan, data:vData, subs:vSubs, periods:periodsList, inv:vInv})[sub]();
+    const T = {plan:'Мой план', cats:'Категории трат', data:'Данные и защита', subs:'Подписки', periods:'Итоги периодов', inv:''}[sub];
+    const body = ({plan:vPlan, cats:vCats, data:vData, subs:vSubs, periods:periodsList, inv:vInv})[sub]();
     return `<div class="subh"><button class="back" data-a="subBack">${icon('back')}Профиль</button></div>${T?`<h1>${T}</h1>`:''}${body}`;
   }
   const st = streakInfo(), tr = stTier(st.n), saved = sum(S.goals.map(g=>+g.saved||0));
@@ -1368,7 +1372,8 @@ function vMe(){
     <div class="cells"><div><div class="k">Ведёте учёт</div><div class="v">${days} ${plural(days,['день','дня','дней'])}</div></div><div><div class="k">Накоплено</div><div class="v">${money(saved)}</div></div></div></div>`;
   const row = (k, ic, t, s, extra) => `<button class="li" data-a="go" data-k="${k}"><div class="ico">${icon(ic)}</div><div class="mid"><div class="t">${t}</div><div class="s">${s}</div></div>${extra||''}<span class="go">${icon('next')}</span></button>`;
   h += `<div class="card menu">
-    ${row('plan','plan','Мой план','Доход, платежи, копилка, категории')}
+    ${row('plan','plan','Мой план','Доход, платежи, копилка')}
+    ${row('cats','cart','Категории трат','Добавить, переименовать, удалить')}
     ${row('subs','repeat','Подписки','Регулярные списания', subs?`<span class="badge">${subs}</span>`:'')}
     ${row('periods','chart','Итоги периодов','Как прошли прошлые зарплаты')}
     ${row('data','lock','Данные и защита','Excel, резервная копия, вход по отпечатку')}</div>
@@ -1393,6 +1398,44 @@ function catWarn(o){
   if(k.sp > k.lim){ haptic('warning'); return `. ${k.name}: ${before > k.lim ? 'уже сверх плана' : 'план превышен'} на ${money(k.sp-k.lim)}`; }
   if(k.sp >= k.lim*.8){ haptic('warning'); return `. ${k.name}: потрачено ${Math.round(k.sp/k.lim*100)}% плана`; }
   return '';
+}
+
+
+/* ================= Категории трат: отдельная страница ================= */
+// «Прочее» всегда есть и получает всё, что не распределено по другим категориям.
+const catRest = cats => 100 - sum(cats.filter(c=>c.id!=='other').map(c=>num(c.pct)));
+function syncOther(){
+  if(!S.cats.some(c=>c.id==='other')) S.cats.push({id:'other', name:'Прочее', pct:0});
+  const o = S.cats.find(c=>c.id==='other'); o.pct = Math.max(0, catRest(S.cats));
+  S.cats = [...S.cats.filter(c=>c.id!=='other'), o];   // «Прочее» — всегда последним
+}
+function vCats(){
+  const c = calc(), living = Math.max(0, c.living), mLiv = Math.max(0, monthlyIncome() - sum(S.bills.map(b=>+b.amount||0)) - sum(S.goals.map(g=>goalMonthly(g))));
+  let h = `<p class="hint" style="margin:-6px 0 12px">Деньги на жизнь делятся между категориями в процентах. Нажмите на категорию, чтобы переименовать, сменить значок, процент или удалить её.</p>`;
+  h += `<div class="card"><div class="row"><b class="sp">Распределение</b><span class="hint">${money(mLiv)} в месяц</span></div>
+    <div class="pctbar">${S.cats.filter(k=>num(k.pct)>0).map(k=>`<i class="${k.id==='other'?'o':''}" style="width:${num(k.pct)}%" title="${esc(k.name)}"></i>`).join('')}</div>
+    <div class="hint" style="font-size:12.5px">«Прочее» автоматически получает всё, что не распределено.</div></div>`;
+  h += `<div class="card menu">${S.cats.map(k=>{ const ck = c.cats.find(x=>x.id===k.id), sp = ck ? ck.sp : 0, lim = ck ? ck.lim : 0;
+    return `<button class="li" data-a="catOpen" data-k="${k.id}"><div class="ico">${catIcon(k)}</div><div class="mid"><div class="t">${esc(k.name)}</div>
+      <div class="s"${sp>lim?' style="color:var(--bad)"':''}>${sp ? `${money(sp)} из ${money(lim)} за период` : `${money(mLiv*num(k.pct)/100)} в месяц`}</div></div><b class="num">${num(k.pct)}%</b><span class="go">${icon('next')}</span></button>`; }).join('')}</div>
+    <button class="btn" data-a="catNew">${icon('plus')}Новая категория</button>`;
+  return h;
+}
+function shCat(){
+  const x = SH, isO = x.id==='other', mLiv = Math.max(0, monthlyIncome() - sum(S.bills.map(b=>+b.amount||0)) - sum(S.goals.map(g=>goalMonthly(g))));
+  const others = S.cats.filter(c=>c.id!=='other' && c.id!==x.id), free = 100 - sum(others.map(c=>num(c.pct)));
+  const n = x.id ? S.ops.filter(o=>o.t==='exp' && o.c===x.id).length : 0;
+  return `<h2>${x.id ? (isO ? 'Прочее' : 'Категория') : 'Новая категория'}</h2>
+  ${isO ? `<p class="hint">Сюда попадают траты без подходящей категории и всё, что не распределено. Её нельзя удалить, но можно переименовать и сменить значок.</p>` : ''}
+  <label class="f"><span>Название</span><input class="in" data-s="name" value="${esc(x.name)}" placeholder="Например: Кот, Спорт, Подарки" ${x.id?'':'autofocus'}></label>
+  <div class="hint" style="margin-top:12px">Значок</div>
+  <div class="icpick">${CAT_PALETTE.map(k=>`<button class="${x.ic===k?'on':''}" data-a="catIc" data-k="${k}">${icon(k)}</button>`).join('')}</div>
+  ${isO ? `<div class="kv"><span>Доля</span><b>${num(S.cats.find(c=>c.id==='other').pct)}% — то, что осталось</b></div>` :
+  `<label class="f"><span>Доля денег на жизнь, %</span><input class="in num" inputmode="numeric" data-s="pct" value="${esc(x.pct)}" placeholder="0"></label>
+  <div class="hint" style="font-size:12.5px;margin-top:6px">Можно до ${free}% — столько сейчас свободно в «Прочем». 1% ≈ ${money(mLiv/100)} в месяц.</div>`}
+  <button class="btn" style="margin-top:16px" data-a="catSave">${x.id?'Сохранить':'Добавить'}</button>
+  ${x.id && !isO ? `<button class="btn bad" style="margin-top:10px" data-a="catDel">Удалить категорию</button>
+  <div class="hint" style="font-size:12.5px;text-align:center;margin-top:8px">${n ? `${n} ${plural(n,['трата перейдёт','траты перейдут','трат перейдут'])} в «Прочее».` : 'Трат в этой категории нет.'}</div>` : ''}`;
 }
 
 /* ================= Вложения ================= */
@@ -1688,12 +1731,12 @@ function wApply(step){
 /* ================= Шторки ================= */
 const sheetRoot = document.getElementById('sheet-root');
 function openSheet(o){ SH = o; renderSheet(); syncBack(); }
-function closeSheet(){ SH = null; renderSheet(); syncBack(); }
+function closeSheet(){ const b = SH && SH.back; SH = b || null; renderSheet(); syncBack(); }
 function renderSheet(){
   if(!SH){ sheetRoot.innerHTML=''; return; }
   const body = ({add:shAdd, op:shOp, bill:shBill, goal:shGoal, gm:shGoalMoney, imp:shImport, exp:shExport,
                  help:shHelp, guide:shGuide, inv:shInv, invView:shInvView, invMove:shInvMove,
-                 debt:shDebt, debtView:shDebtView, debtPay:shDebtPay, xls:shXls, streak:shStreak, sum:shSum})[SH.kind]();
+                 debt:shDebt, debtView:shDebtView, debtPay:shDebtPay, xls:shXls, streak:shStreak, sum:shSum, cat:shCat})[SH.kind]();
   const sc = sheetRoot.querySelector('.sheet'), top = sc ? sc.scrollTop : 0;
   sheetRoot.innerHTML = `<div class="ov" data-a="ovclose"><div class="sheet" role="dialog"><div class="grab"></div>${body}</div></div>`;
   if(sc) sheetRoot.querySelector('.sheet').scrollTop = top;
@@ -1706,7 +1749,7 @@ function shAdd(){
   if(a.rk) h += `<div class="alert good" style="margin:0 0 6px">Сумма и дата взяты из чека. Выберите категорию.</div>`;
   h += `<div class="seg"><button class="${a.t==='exp'?'on':''}" data-a="addT" data-k="exp">Расход</button><button class="${a.t==='inc'?'on':''}" data-a="addT" data-k="inc">Доход</button></div>
   <input class="amount-in num" inputmode="decimal" placeholder="0 ₽" data-s="a" value="${esc(a.a)}" autofocus>`;
-  if(a.t==='exp') h += `<div class="hint">Категория</div><div class="cats">${S.cats.map(c=>`<button class="cat ${a.c===c.id?'on':''}" data-a="addC" data-k="${c.id}">${catIcon(c)}${esc(c.name)}</button>`).join('')}</div>`;
+  if(a.t==='exp') h += `<div class="hint">Категория</div><div class="cats">${S.cats.map(c=>`<button class="cat ${a.c===c.id?'on':''}" data-a="addC" data-k="${c.id}">${catIcon(c)}${esc(c.name)}</button>`).join('')}<button class="cat new" data-a="catNew" data-from="add">${icon('plus')}Новая</button></div>`;
   else h += `<div class="seg"><button class="${a.c==='salary'?'on':''}" data-a="addC" data-k="salary">Зарплата или аванс</button><button class="${a.c!=='salary'?'on':''}" data-a="addC" data-k="extra">Другой доход</button></div>
     <p class="hint">${a.c==='salary'?'Запишите, сколько пришло на самом деле: если отличается от плана, лимит пересчитается.':'Подработка, подарок, возврат долга. Добавится к деньгам на жизнь — часть можно отложить в «Целях».'}</p>`;
   h += `<div class="grid2"><label class="f"><span>Заметка</span><input class="in" data-s="n" value="${esc(a.n)}" placeholder="${a.t==='exp'?'Пятёрочка':'Подработка'}"></label>
@@ -1821,7 +1864,7 @@ function shGuide(){
   <p><b>Частые траты.</b> То, что вы покупаете регулярно, появится кнопками под строкой ввода — записывается одним нажатием.</p>
   <p><b>Ошиблись?</b> Сразу после записи нажмите «Отменить». Или откройте «Историю» и нажмите на запись, чтобы изменить её.</p>
   <p><b>Серия.</b> Луна под датой растёт, пока вы отмечаетесь каждый день: за 30 дней — до полной, дальше по орбите вокруг неё летают звёзды. Пропуск одного дня не страшен — серия замёрзнет, а не сгорит. Нажмите на неё, чтобы увидеть подробности.</p>
-  <p><b>Свои категории</b> — Профиль → «Мой план». <b>Долги и вложения</b> — в разделе «Цели». <b>Выгрузка в Excel и вход по отпечатку</b> — Профиль → «Данные и защита».</p>
+  <p><b>Свои категории</b> — Профиль → «Категории трат». <b>Долги и вложения</b> — в разделе «Цели». <b>Выгрузка в Excel и вход по отпечатку</b> — Профиль → «Данные и защита».</p>
   <p><b>Подсказки и итоги.</b> Pocket сам сравнивает ваши траты с прошлыми периодами и подсказывает, где уходит больше обычного. В день зарплаты покажет итоги прошлого периода.</p>
   <h3>Словарик</h3>
   <div class="card">${['limit','moon','living','bills','cats','cushion','goal','inv'].map(k=>`<div class="term"><b>${HELP[k][0]}</b><span class="hint">${esc(HELP[k][1].split('\n\n')[0])}</span></div>`).join('')}</div>
@@ -2047,6 +2090,40 @@ const A = {
   wcatDel(d){ W.cats.splice(+d.i,1); W.icFor = null; render(); },
   wcatIc(d){ W.icFor = W.icFor===+d.i ? null : +d.i; render(); },
   wcatIcSet(d){ W.cats[+d.i].ic = d.k; W.icFor = null; render(); },
+  catOpen(d){ const c = S.cats.find(x=>x.id===d.k); if(!c) return; openSheet({kind:'cat', id:c.id, name:c.name, pct:String(num(c.pct)), ic:c.ic||CAT_ICON[c.id]||'box'}); },
+  catNew(d){
+    const o = S.cats.find(c=>c.id==='other'), pct = Math.min(5, o ? num(o.pct) : 0);
+    // из окна записи траты: запомним, что вводили, чтобы вернуться туда
+    const back = d && d.from==='add' && SH ? {...SH} : null;
+    openSheet({kind:'cat', id:null, name:'', pct:String(pct), ic:'box', back});
+  },
+  catIc(d){ SH.ic = d.k; renderSheet(); },
+  catSave(){
+    const x = SH, name = String(x.name||'').trim();
+    if(!name) return toast('Напишите название');
+    if(S.cats.some(c=>c.id!==x.id && c.name.trim().toLowerCase()===name.toLowerCase())) return toast('Такая категория уже есть');
+    if(x.id!=='other'){
+      const p = Math.round(num(x.pct)), free = 100 - sum(S.cats.filter(c=>c.id!=='other' && c.id!==x.id).map(c=>num(c.pct)));
+      if(p < 0 || p > 100) return toast('Доля — от 0 до 100%');
+      if(p > free) return toast(`Свободно только ${free}%. Уменьшите другую категорию`);
+      x.pct = p;
+    }
+    let id = x.id;
+    if(id){ const c = S.cats.find(y=>y.id===id); c.name = name; c.ic = x.ic; if(id!=='other') c.pct = x.pct; }
+    else { id = 'c' + uid(); S.cats.push({id, name, pct:x.pct, ic:x.ic}); }
+    syncOther(); persist(); haptic();
+    if(x.back){ const b = x.back; if(b.kind==='add') b.c = id; SH = null; render(); openSheet(b); toast(`Категория «${name}» добавлена`); return; }
+    closeSheet(); render(); toast(x.id ? 'Сохранено' : `Категория «${name}» добавлена`);
+  },
+  async catDel(){
+    const id = SH.id, c = S.cats.find(y=>y.id===id); if(!c || id==='other') return;
+    const moved = S.ops.filter(o=>o.t==='exp' && o.c===id);
+    if(!await ask(`Удалить «${c.name}»?${moved.length ? ` ${moved.length} ${plural(moved.length,['трата перейдёт','траты перейдут','трат перейдут'])} в «Прочее».` : ''}`)) return;
+    const before = S.cats.map(y=>({...y}));
+    moved.forEach(o=>o.c = 'other');
+    S.cats = S.cats.filter(y=>y.id!==id); syncOther(); persist(); haptic(); closeSheet(); render();
+    toast(`«${c.name}» удалена`, {label:'Отменить', fn(){ S.cats = before; moved.forEach(o=>o.c = id); persist(); render(); toast('Вернул'); }});
+  },
   addT(d){ SH.t = d.k; SH.c = d.k==='exp' ? 'food' : 'salary'; renderSheet(); },
   addC(d){ SH.c = d.k; renderSheet(); },
   addSave(){
