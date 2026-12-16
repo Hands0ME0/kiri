@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Echo · Kiri</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root,[data-theme=light]{--bg:#F4F2FB;--card:#FFFFFF;--card2:#EEEBF8;--line:#E3DFF2;--text:#1B1836;--hint:#6F6B8E;--acc:#2B2560;--acc-ink:#FFFFFF;--link:#5A49D6;--good:#1C8556;--bad:#C9374A;--q:rgba(90,73,214,.08)}
+[data-theme=dark]{--bg:#0F1011;--card:#18191B;--card2:#232427;--line:#2A2B2F;--text:#ECECE8;--hint:#8E8E88;--acc:#ECECE8;--acc-ink:#0F1011;--link:#C4B6FF;--good:#5CC48F;--bad:#FF7265;--q:rgba(196,182,255,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+html,body{margin:0;color:var(--text);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:8px}
+#app{max-width:520px;margin:0 auto;padding:18px 16px calc(32px + env(safe-area-inset-bottom))}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+h1{font-size:30px;font-weight:800;letter-spacing:-.035em;margin:4px 0 4px;line-height:1.1}
+h2{font-size:19px;font-weight:700;letter-spacing:-.015em;margin:0 0 6px}
+p{margin:8px 0}
+.hint{color:var(--hint);font-size:13.5px}
+.status{display:flex;align-items:center;gap:8px;color:var(--hint);font-size:13.5px;margin-bottom:20px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}
+.dot.off{background:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.seg{display:flex;gap:4px;background:var(--card2);border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border-radius:9px;padding:8px 4px;font-size:13.5px;font-weight:600;color:var(--hint)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg b{font-weight:600;opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:center;gap:8px;margin:-4px -8px 6px 0}
+.name{font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{color:var(--hint);font-size:12.5px;font-variant-numeric:tabular-nums;flex:none}
+.q{background:var(--q);border-radius:10px;padding:8px 11px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.lbl{color:var(--hint);font-size:12.5px;margin-top:8px}
+.old{color:var(--hint);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--hint) 60%,transparent)}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:9px;padding:5px 10px;font-size:13px}
+.chip svg.i{width:16px;height:16px}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:11px 16px;font-weight:600;background:var(--acc);color:var(--acc-ink)}
+.btn.sm{padding:6px 11px;border-radius:9px;font-size:13px}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.wide{width:100%}
+.icon-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--hint)}
+.icon-btn svg.i{width:17px;height:17px}
+.empty{text-align:center;color:var(--hint);padding:36px 16px;border:1px dashed var(--line);border-radius:16px}
+ol{margin:8px 0;padding-left:20px}
+ol li{margin:6px 0}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:600;color:var(--hint);font-size:13.5px;list-style:none;display:flex;align-items:center;gap:6px;padding:6px 4px}
+summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:6px}
+input.f{width:100%;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:11px 12px;margin:10px 0;outline:none}
+input.f:focus{border-color:var(--link)}
+.danger{color:var(--bad);font-weight:600;font-size:14px;padding:10px 4px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9;animation:up .2s ease-out}
+@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}
+.spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--hint);border-radius:50%;margin:60px auto;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.toast,.spin{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin" aria-label="Загрузка"></div></div>
+<script>
+/* Адрес сервера (воркера Cloudflare). Можно вписать сюда, а можно ввести в самом приложении: он сохранится на телефоне. */
+const API_DEFAULT = '';
+
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+const ver = v => { try{ return tg.isVersionAtLeast(v); }catch(e){ return false; } };
+const $app = document.getElementById('app');
+let API = (localStorage.getItem('kiri_echo_api') || API_DEFAULT).replace(/\/+$/,'');
+let ST = null;                 // ответ /api/state
+let TAB = 'deleted';
+let ITEMS = [], MORE = false;
+
+const KINDS = [['deleted','Удалённые'],['edited','Изменённые'],['onetime','Исчезающие']];
+const MEDIA = {photo:'Фото',video:'Видео',animation:'GIF',voice:'Голосовое',video_note:'Кружок',audio:'Аудио',document:'Файл',sticker:'Стикер'};
+const I = {
+  send:'<path d="M4 12l16-8-6 16-3-7z"/><path d="M11 13l9-9"/>',
+  trash:'<path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',
+  clip:'<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+};
+const ico = n => `<svg class="i" viewBox="0 0 24 24">${I[n]}</svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+function when(sec){
+  if(!sec) return '';
+  const d = new Date(sec*1000), t = new Date();
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if(d.toDateString() === t.toDateString()) return hm;
+  const y = new Date(t); y.setDate(t.getDate()-1);
+  if(d.toDateString() === y.toDateString()) return 'вчера, ' + hm;
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}${d.getFullYear() !== t.getFullYear() ? '.'+d.getFullYear() : ''}, ${hm}`;
+}
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+function haptic(){ try{ if(ver('6.1')) tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
+function confirmBox(text, cb){ if(inTg && ver('6.2')) tg.showConfirm(text, ok => ok && cb()); else if(confirm(text)) cb(); }
+
+async function call(path, body){
+  const r = await fetch(API + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Init-Data': tg.initData, ...(body ? {'Content-Type':'application/json'} : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw Object.assign(new Error(j.error || ('HTTP ' + r.status)), {code: j.error});
+  return j;
+}
+
+/* ================= Экраны ================= */
+
+function header(sub){ return `<h1>Echo</h1>${sub || ''}`; }
+
+function viewNoTg(){
+  $app.innerHTML = header('<p class="hint">Откройте Echo внутри Телеграма, через Kiri. Архив доступен только вам, а узнать, что это вы, можно только в Телеграме.</p>');
+}
+
+function viewApi(err){
+  $app.innerHTML = header(`<p class="hint">Сохраняет удалённые, изменённые и исчезающие сообщения из ваших личных чатов.</p>`) + `
+    <div class="card">
+      <h2>Адрес сервера</h2>
+      <p class="hint">Бот присылает его в чат после подключения: нажмите на адрес, он скопируется. Выглядит так: <b>https://kiri-echo.имя.workers.dev</b>. Вводится один раз.</p>
+      <form id="f"><input class="f" name="u" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(API)}" required>
+      ${err ? `<p class="hint" style="color:var(--bad)">${esc(err)}</p>` : ''}
+      <button class="btn wide">Подключить</button></form>
+    </div>`;
+  document.getElementById('f').onsubmit = e => {
+    e.preventDefault();
+    API = e.target.u.value.trim().replace(/\/+$/,'');
+    localStorage.setItem('kiri_echo_api', API);
+    start();
+  };
+}
+
+function viewNotConnected(){
+  const bot = ST.bot ? '@' + ST.bot : 'бота Kiri';
+  if(ST.foreign){
+    $app.innerHTML = header('<p class="hint">Этот сервер уже подключён к другому аккаунту Телеграма. Архив видит только его владелец.</p>');
+    return;
+  }
+  $app.innerHTML = header(`<div class="status"><span class="dot off"></span>Не подключён</div>`) + `
+    <div class="card">
+      <h2>Как включить</h2>
+      <ol>
+        <li>Нужен Telegram Premium: без него бизнес-функции недоступны.</li>
+        <li>Откройте <b>Настройки → Телеграм для бизнеса → Чат-боты</b>.</li>
+        <li>Добавьте <b>${esc(bot)}</b> и выберите, какие чаты ему доступны.</li>
+        <li>Вернитесь сюда: архив начнёт заполняться.</li>
+      </ol>
+      <button class="btn wide" id="re">Проверить снова</button>
+    </div>` + aboutBlock();
+  document.getElementById('re').onclick = () => { haptic(); start(); };
+}
+
+function aboutBlock(){
+  return `<details><summary>${ico('info')}Как это работает</summary><div class="card hint">
+    <p>Через «Телеграм для бизнеса» Телеграм присылает боту копию каждого сообщения из ваших личных чатов. Сервер хранит их в вашей собственной базе: доступа к ней нет ни у кого, кроме вас.</p>
+    <p>Когда собеседник удаляет сообщение, Телеграм сообщает только его номер. Echo находит сохранённую копию и присылает её вам в чат с ботом.</p>
+    <p><b>Исчезающие фото и видео</b> боту сами не приходят. Ответьте на такое сообщение (свайп влево), и копия придёт вместе с ответом. Телеграм может закрыть эту возможность в любой момент.</p>
+    <p>Не сохраняются: группы, каналы, секретные чаты, ваши собственные сообщения и всё, что пришло до подключения. Обычные сообщения хранятся ${ST && ST.keepDays || 30} дней, удалённые, изменённые и исчезающие — пока вы их не удалите.</p>
+  </div></details>`;
+}
+
+function viewMain(){
+  const c = ST.counts || {};
+  const items = ITEMS.length ? ITEMS.map(card).join('') + (MORE ? `<button class="btn ghost wide" id="more">Показать ещё</button>` : '')
+    : `<div class="empty">${{deleted:'Удалённых сообщений пока нет',edited:'Изменённых сообщений пока нет',onetime:'Исчезающих пока нет. Ответьте на исчезающее фото или видео, и оно сохранится'}[TAB]}</div>`;
+  $app.innerHTML = header(`<div class="status"><span class="dot ${ST.connected ? '' : 'off'}"></span>${ST.connected ? 'Работает, сохраняет личные чаты' : 'Отключён в настройках «Телеграм для бизнеса». Архив сохранён'}</div>`) + `
+    <div class="seg" role="tablist">${KINDS.map(([k,t]) => `<button role="tab" aria-selected="${k===TAB}" data-tab="${k}">${t}<b>${c[k]||0}</b></button>`).join('')}</div>
+    <div id="list">${items}</div>
+    ${aboutBlock()}
+    <details><summary>${ico('trash')}Управление архивом</summary><div class="card">
+      <p class="hint">Сервер: ${esc(API)}</p>
+      <button class="danger" id="wipe">Очистить весь архив</button><br>
+      <button class="danger" style="color:var(--hint)" id="chg">Сменить адрес сервера</button>
+    </div></details>`;
+}
+
+function card(m){
+  const media = m.media ? `<span class="chip">${ico('clip')}${MEDIA[m.media] || 'Вложение'}</span>` : '';
+  const body = TAB === 'edited' || (m.old_text && m.old_text !== m.text)
+    ? `<div class="lbl">Было</div><div class="q old">${esc(m.old_text) || '—'}</div><div class="lbl">Стало</div><div class="q">${esc(m.text) || '—'}</div>`
+    : (m.text ? `<div class="q">${esc(m.text)}</div>` : '');
+  return `<div class="card" data-id="${m.id}">
+    <div class="top"><span class="name">${esc(m.chat_name || 'Собеседник')}</span><span class="time" title="Отправлено ${esc(when(m.date))}">${esc(when(m.changed_at || m.date))}</span>
+      <button class="icon-btn" data-del="${m.id}" aria-label="Удалить из архива">${ico('trash')}</button></div>
+    ${body}
+    ${media || m.has_file ? `<div class="row">${media}<span class="sp"></span>
+      ${m.has_file ? `<button class="btn sm ghost" data-send="${m.id}">${ico('send')}Прислать в чат</button>` : ''}</div>` : ''}</div>`;
+}
+
+/* ================= Действия ================= */
+
+$app.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.tab){ haptic(); TAB = t.dataset.tab; await loadList(); }
+  else if(t.id === 'more'){ await loadList(true); }
+  else if(t.dataset.send){
+    t.disabled = true;
+    try{ const r = await call('/api/send', {id: +t.dataset.send}); toast(r.ok ? 'Отправлено в чат с ботом' : 'Телеграм не принял файл'); }
+    catch(err){ toast('Не получилось: ' + err.message); }
+    t.disabled = false;
+  }
+  else if(t.dataset.del){
+    const id = +t.dataset.del;
+    try{ await call('/api/delete', {id}); haptic(); ITEMS = ITEMS.filter(x => x.id !== id); ST.counts[TAB] = Math.max(0, (ST.counts[TAB]||1) - 1); viewMain(); }
+    catch(err){ toast('Не получилось: ' + err.message); }
+  }
+  else if(t.id === 'wipe'){
+    confirmBox('Удалить весь архив? Это нельзя отменить.', async () => {
+      try{ await call('/api/delete', {all:true}); ITEMS = []; ST.counts = {}; viewMain(); toast('Архив очищен'); }
+      catch(err){ toast('Не получилось: ' + err.message); }
+    });
+  }
+  else if(t.id === 'chg'){ viewApi(); }
+});
+
+async function loadList(more){
+  try{
+    const r = await call(`/api/list?kind=${TAB}&offset=${more ? ITEMS.length : 0}`);
+    ITEMS = more ? ITEMS.concat(r.items) : r.items;
+    MORE = r.items.length === 40;
+    viewMain();
+  }catch(err){ toast('Не удалось загрузить: ' + err.message); }
+}
+
+async function start(){
+  if(!inTg) return viewNoTg();
+  if(!API) return viewApi();
+  $app.innerHTML = '<div class="spin" aria-label="Загрузка"></div>';
+  try{
+    ST = await call('/api/state');
+  }catch(err){
+    if(err.code === 'auth') return viewApi('Сервер не узнал вас. Echo нужно открывать через того же бота, к которому подключён сервер.');
+    return viewApi('Сервер не отвечает. Проверьте адрес.');
+  }
+  if(!ST.owner) return viewNotConnected();
+  // По умолчанию открываем вкладку, где что-то есть.
+  if(!(ST.counts||{})[TAB]) TAB = KINDS.map(k => k[0]).find(k => ST.counts[k]) || 'deleted';
+  await loadList();
+}
+
+/* ================= Тема и кнопка «назад» ================= */
+function applyTheme(){
+  const dark = inTg ? tg.colorScheme === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if(inTg && ver('6.1')){ try{ tg.setHeaderColor(bg); tg.setBackgroundColor(bg); if(ver('7.10')) tg.setBottomBarColor(bg); }catch(e){} }
+}
+if(tg){ try{ tg.ready(); tg.expand(); }catch(e){} }
+applyTheme();
+if(inTg){
+  tg.onEvent('themeChanged', applyTheme);
+  if(ver('6.1')){ tg.BackButton.show(); tg.BackButton.onClick(() => { location.href = '../'; }); }
+}
+start();
+</script>
+</body>
+</html>
