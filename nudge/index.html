@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Nudge · Kiri</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root,[data-theme=light]{--bg:#F4F2FB;--card:#FFFFFF;--card2:#EEEBF8;--line:#E3DFF2;--text:#1B1836;--hint:#6F6B8E;--acc:#2B2560;--acc-ink:#FFFFFF;--link:#5A49D6;--good:#1C8556;--bad:#C9374A;--q:rgba(90,73,214,.08)}
+[data-theme=dark]{--bg:#0F1011;--card:#18191B;--card2:#232427;--line:#2A2B2F;--text:#ECECE8;--hint:#8E8E88;--acc:#ECECE8;--acc-ink:#0F1011;--link:#C4B6FF;--good:#5CC48F;--bad:#FF7265;--q:rgba(196,182,255,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+html,body{margin:0;color:var(--text);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:8px}
+#app{max-width:520px;margin:0 auto;padding:18px 16px calc(32px + env(safe-area-inset-bottom))}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+h1{font-size:30px;font-weight:800;letter-spacing:-.035em;margin:4px 0 4px;line-height:1.1}
+h2{font-size:19px;font-weight:700;letter-spacing:-.015em;margin:0 0 6px}
+p{margin:8px 0}
+.hint{color:var(--hint);font-size:13.5px}
+.status{display:flex;align-items:center;gap:8px;color:var(--hint);font-size:13.5px;margin-bottom:20px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}
+.dot.off{background:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.seg{display:flex;gap:4px;background:var(--card2);border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border-radius:9px;padding:8px 4px;font-size:13.5px;font-weight:600;color:var(--hint)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg b{font-weight:600;opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:center;gap:8px;margin:-4px -8px 6px 0}
+.name{font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{color:var(--hint);font-size:12.5px;font-variant-numeric:tabular-nums;flex:none}
+.q{background:var(--q);border-radius:10px;padding:8px 11px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.lbl{color:var(--hint);font-size:12.5px;margin-top:8px}
+.old{color:var(--hint);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--hint) 60%,transparent)}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:9px;padding:5px 10px;font-size:13px}
+.chip svg.i{width:16px;height:16px}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:11px 16px;font-weight:600;background:var(--acc);color:var(--acc-ink)}
+.btn.sm{padding:6px 11px;border-radius:9px;font-size:13px}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.wide{width:100%}
+.icon-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--hint)}
+.icon-btn svg.i{width:17px;height:17px}
+.empty{text-align:center;color:var(--hint);padding:36px 16px;border:1px dashed var(--line);border-radius:16px}
+ol{margin:8px 0;padding-left:20px}
+ol li{margin:6px 0}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:600;color:var(--hint);font-size:13.5px;list-style:none;display:flex;align-items:center;gap:6px;padding:6px 4px}
+summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:6px}
+input.f{width:100%;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:11px 12px;margin:10px 0;outline:none}
+input.f:focus{border-color:var(--link)}
+.ctx{margin-top:10px;padding:10px;border-radius:12px;background:var(--card2);display:flex;flex-direction:column;gap:6px}
+.bub{max-width:82%;padding:6px 10px;border-radius:12px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;align-self:flex-start}
+.bub.me{align-self:flex-end;background:var(--q)}
+.bub.focus{outline:1.5px solid var(--bad)}
+.bub small{display:block;color:var(--hint);font-size:11.5px;margin-top:2px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:8px 0;cursor:pointer}
+.opt input{margin-top:3px;accent-color:var(--link)}
+.person{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.person select{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;max-width:52%}
+.danger{color:var(--bad);font-weight:600;font-size:14px;padding:10px 4px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9;animation:up .2s ease-out}
+@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}
+.spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--hint);border-radius:50%;margin:60px auto;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.toast,.spin{animation:none}}
+.opt2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.opt2 button{background:var(--card2);border-radius:9px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--hint)}
+.opt2 button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.sw{display:flex;align-items:center;gap:12px}
+.sw .t{flex:1}
+.tog{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.tog[aria-checked=true]{background:var(--good)}
+.tog[aria-checked=true]::after{transform:translateX(18px)}
+.due{font-weight:650;font-variant-numeric:tabular-nums}
+.res{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px}
+.res b{font-weight:650}
+.tag{font-size:12px;font-weight:600;border-radius:7px;padding:2px 8px;background:var(--card2);color:var(--hint);flex:none}
+.tag.ok{color:var(--good)}
+.tag.no{color:var(--bad)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ex button{background:var(--q);color:var(--link);border-radius:9px;padding:5px 10px;font-size:13px}
+h3{font-size:13px;font-weight:650;color:var(--hint);text-transform:uppercase;letter-spacing:.04em;margin:22px 4px 8px}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin" aria-label="Загрузка"></div></div>
+<script>
+/* Nudge работает на том же сервере, что и Echo: адрес сервера общий и уже сохранён, если Echo подключён. */
+const API_DEFAULT = '';
+
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+const ver = v => { try{ return tg.isVersionAtLeast(v); }catch(e){ return false; } };
+const $app = document.getElementById('app');
+let API = (localStorage.getItem('kiri_echo_api') || API_DEFAULT).replace(/\/+$/,'');
+let ST = null;        // ответ /api/nudge/state
+let TEST = null;      // результат проверки фразы
+let TEST_TEXT = '';
+const MY_TZ = (() => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } })();
+
+const I = {
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  chat:'<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  trash:'<path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',
+};
+const ico = n => `<svg class="i" viewBox="0 0 24 24">${I[n]}</svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* Время показываем в часовом поясе, который знает сервер: так подписи совпадают с сообщениями бота. */
+const WD = ['вс','пн','вт','ср','чт','пт','сб'], MON = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+function parts(sec){
+  const tz = ST && ST.prefs && ST.prefs.tz || MY_TZ || undefined;
+  const f = new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric', weekday:'short'});
+  const p = Object.fromEntries(f.formatToParts(new Date(sec*1000)).map(x => [x.type, x.value]));
+  return { y:+p.year, mo:+p.month-1, d:+p.day, h:+p.hour%24, mi:+p.minute, wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday) };
+}
+function label(sec){
+  const a = parts(sec), n = parts(Date.now()/1000);
+  const days = Math.round((Date.UTC(a.y,a.mo,a.d) - Date.UTC(n.y,n.mo,n.d)) / 864e5);
+  const hm = `${a.h}:${String(a.mi).padStart(2,'0')}`;
+  const day = days === 0 ? 'сегодня' : days === 1 ? 'завтра' : days === -1 ? 'вчера' : days === 2 ? 'послезавтра' : `${WD[a.wd]}, ${a.d} ${MON[a.mo]}`;
+  return `${day} в ${hm}`;
+}
+function inLabel(sec){
+  const min = Math.round((sec*1000 - Date.now()) / 6e4);
+  if(min <= 0) return 'сейчас';
+  if(min < 60) return `через ${min} мин`;
+  const h = Math.floor(min/60);
+  if(h < 24) return `через ${h} ч${min%60 ? ' ' + (min%60) + ' мин' : ''}`;
+  const d = Math.round(h/24); return `через ${d} дн`;
+}
+
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+function haptic(){ try{ if(ver('6.1')) tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
+function confirmBox(text, cb){ if(inTg && ver('6.2')) tg.showConfirm(text, ok => ok && cb()); else if(confirm(text)) cb(); }
+
+async function call(path, body){
+  const r = await fetch(API + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Init-Data': tg.initData, ...(body ? {'Content-Type':'application/json'} : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw Object.assign(new Error(j.error || ('HTTP ' + r.status)), {code: j.error, status: r.status});
+  return j;
+}
+
+/* ================= Экраны ================= */
+
+function header(sub){ return `<h1>Nudge</h1>${sub || ''}`; }
+
+function viewNoTg(){
+  $app.innerHTML = header('<p class="hint">Откройте Nudge внутри Телеграма, через Kiri.</p>');
+}
+
+function viewApi(err){
+  $app.innerHTML = header(`<p class="hint">Следит за вашими сообщениями в личных чатах. Написали «договорились в 10», и бот напомнит.</p>`) + `
+    <div class="card">
+      <h2>Адрес сервера</h2>
+      <p class="hint">Nudge работает на том же сервере, что и Echo. Если Echo уже подключён, откройте сначала его. Или вставьте адрес сюда: <b>https://kiri-echo.имя.workers.dev</b>.</p>
+      <form id="f"><input class="f" name="u" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…workers.dev" value="${esc(API)}" required>
+      ${err ? `<p class="hint" style="color:var(--bad)">${esc(err)}</p>` : ''}
+      <button class="btn wide">Подключить</button></form>
+    </div>`;
+  document.getElementById('f').onsubmit = e => {
+    e.preventDefault();
+    let v = e.target.u.value.trim();
+    if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try{ v = new URL(v).origin; }catch(err){ return viewApi('Не похоже на адрес. Он выглядит так: https://kiri-echo.имя.workers.dev'); }
+    API = v; localStorage.setItem('kiri_echo_api', API); start();
+  };
+}
+
+const LEADS = [[0,'Ровно в срок'],[5,'5 мин'],[10,'10 мин'],[15,'15 мин'],[30,'30 мин'],[60,'Час']];
+const MORNINGS = [8,9,10,11];
+const EXAMPLES = ['хорошо, договорились в 10', 'давай завтра в 3', 'скину в пятницу', 'наберу через 2 часа', 'это в 10 раз дороже'];
+
+function item(n){
+  const ev = n.has_time && n.event_at !== n.due_at ? ` · встреча ${label(n.event_at).replace(/^.* в /,'в ')}` : '';
+  const from = n.chat_name ? esc(n.chat_name) : n.source === 'bot' ? 'Чат с ботом' : n.source === 'app' ? 'Из Kiri' : 'Собеседник';
+  return `<div class="card">
+    <div class="top"><span class="name">${from}</span><span class="time">${inLabel(n.due_at)}</span></div>
+    <div class="due">${label(n.due_at)}${ev}</div>
+    ${n.text ? `<div class="q">${esc(n.text)}</div>` : ''}
+    <div class="row"><button class="btn sm ghost" data-later="${n.id}">Позже на час</button><span class="sp"></span><button class="btn sm ghost" data-cancel="${n.id}">Отменить</button></div>
+  </div>`;
+}
+function past(n){
+  const st = {sent:['Прислано',''],done:['Готово','ok'],cancelled:['Отменено','no'],failed:['Не отправилось','no'],sending:['Отправляется','']}[n.status] || [n.status,''];
+  const from = n.chat_name ? esc(n.chat_name) : n.source === 'bot' ? 'Чат с ботом' : 'Из Kiri';
+  return `<div class="card">
+    <div class="top"><span class="name">${from}</span><span class="tag ${st[1]}">${st[0]}</span><button class="icon-btn" data-del="${n.id}" aria-label="Удалить">${ico('trash')}</button></div>
+    <div class="hint">${label(n.due_at)}</div>
+    ${n.text ? `<div class="q">${esc(n.text)}</div>` : ''}
+  </div>`;
+}
+
+function testBlock(){
+  let res = '';
+  if(TEST && TEST.ok){
+    res = `<div class="res">${TEST.inChat
+      ? `В чате сработает. Напомню <b>${esc(TEST.due)}</b>${TEST.early ? ` (встреча ${esc(TEST.event.replace(/^.* в /,'в '))})` : ''}.`
+      : `В переписке не сработает: нет слова-договорённости («давай», «договорились», «скину»…). Если написать так боту напрямую, напомню <b>${esc(TEST.due)}</b>.`}
+      <div class="row"><button class="btn sm" id="add">Поставить напоминание</button></div></div>`;
+  } else if(TEST){
+    res = `<div class="res">Времени не нашёл, напоминания не будет.</div>`;
+  }
+  return `<div class="card">
+    <h2>Проверить фразу</h2>
+    <p class="hint">Напишите, как написали бы другу, и посмотрите, что поймёт бот.</p>
+    <form id="tf" class="row" style="margin-top:0"><input class="f" name="t" type="text" placeholder="хорошо, договорились в 10" value="${esc(TEST_TEXT)}" autocomplete="off" style="margin:10px 0;flex:1"><button class="btn sm">Проверить</button></form>
+    <div class="ex">${EXAMPLES.map(e => `<button data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+    ${res}
+  </div>`;
+}
+
+function settingsBlock(){
+  const p = ST.prefs;
+  return `<h3>Настройки</h3>
+  <div class="card">
+    <div class="sw"><div class="t"><b>Следить за переписками</b><div class="hint">Только ваши сообщения в личных чатах. Сообщения собеседников не учитываются.</div></div>
+      <button class="tog" role="switch" aria-checked="${!!p.enabled}" id="en" aria-label="Следить за переписками"></button></div>
+  </div>
+  <div class="card">
+    <b>Если названо время встречи, напомнить заранее</b>
+    <div class="opt2">${LEADS.map(([v,t]) => `<button aria-pressed="${p.lead===v}" data-lead="${v}">${t}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:10px">«Наберу через 2 часа» и «напомни в 9» приходят ровно в срок.</p>
+  </div>
+  <div class="card">
+    <b>Если назван только день («скину завтра»), напомнить в</b>
+    <div class="opt2">${MORNINGS.map(h => `<button aria-pressed="${p.morning===h}" data-morning="${h}">${h}:00</button>`).join('')}</div>
+    <p class="hint" style="margin-top:10px">Часовой пояс: ${esc(p.tz)}${MY_TZ && MY_TZ !== p.tz ? ` (на телефоне ${esc(MY_TZ)})` : ''}.</p>
+  </div>`;
+}
+
+function aboutBlock(){
+  const cron = ST.cron ? (Date.now()/1000 - ST.cron < 180 ? 'работает' : 'давно не срабатывал, напоминания могут опаздывать') : 'ещё не срабатывал';
+  return `<details><summary>${ico('info')}Как это работает</summary><div class="card hint">
+    <p>Через «Автоматизацию чатов» Телеграм присылает боту копию сообщений из ваших личных чатов (это то же подключение, что у Echo). Nudge смотрит только на <b>ваши</b> сообщения.</p>
+    <p>Если в сообщении есть время («в 10», «в 7 вечера», «завтра», «в пятницу», «через 2 часа») и слово-договорённость («давай», «договорились», «скину», «буду», «ок»…), бот ставит напоминание и тихо пишет вам «Напомню…». Там же кнопка «Отменить».</p>
+    <p>Можно написать боту и напрямую: «напомни завтра в 9 позвонить в банк». Там слово-договорённость не нужно.</p>
+    <p>Если вы изменили сообщение («в 10» на «в 11»), напоминание сдвинется. Если удалили — отменится.</p>
+    <p>Время понимается по правилам, без нейросети. Ошибки бывают: если бот понял не так, нажмите «Отменить».</p>
+    <p>Будильник сервера: ${cron}.</p>
+  </div></details>`;
+}
+
+function viewMain(){
+  const p = ST.prefs;
+  const status = !ST.connected ? ['off', 'Бот не подключён к «Автоматизации чатов». Напоминания из переписки не работают, но можно писать боту напрямую']
+    : p.enabled ? ['', 'Следит за вашими сообщениями'] : ['off', 'Выключен. Напоминания из переписки не ставятся'];
+  const up = ST.upcoming.length ? ST.upcoming.map(item).join('')
+    : `<div class="empty">Пока ничего. Напишите кому-нибудь «давай завтра в 10» или проверьте фразу выше.</div>`;
+  $app.innerHTML = header(`<div class="status"><span class="dot ${status[0]}"></span>${status[1]}</div>`)
+    + testBlock()
+    + `<h3>Скоро${ST.upcoming.length ? ' · ' + ST.upcoming.length : ''}</h3>${up}`
+    + (ST.recent.length ? `<details><summary>${ico('bell')}Недавние · ${ST.recent.length}</summary>${ST.recent.map(past).join('')}<button class="danger" id="clr">Очистить историю</button></details>` : '')
+    + settingsBlock()
+    + aboutBlock();
+  bind();
+}
+
+function bind(){
+  const tf = document.getElementById('tf');
+  tf.onsubmit = e => { e.preventDefault(); test(tf.t.value); };
+  document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { haptic(); test(b.dataset.ex); });
+  const add = document.getElementById('add');
+  if(add) add.onclick = async () => {
+    try{ await call('/api/nudge/add', {text: TEST_TEXT}); haptic(); toast('Напоминание поставлено, бот написал в чат'); TEST = null; TEST_TEXT = ''; await reload(); }
+    catch(e){ toast(e.code === 'too_soon' ? 'Это уже прямо сейчас' : 'Не получилось: ' + e.message); }
+  };
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => confirmBox('Отменить напоминание?', async () => {
+    try{ await call('/api/nudge/cancel', {id: +b.dataset.cancel}); haptic(); await reload(); }catch(e){ toast('Не получилось'); }
+  }));
+  document.querySelectorAll('[data-later]').forEach(b => b.onclick = async () => {
+    const n = ST.upcoming.find(x => x.id === +b.dataset.later); if(!n) return;
+    try{ await call('/api/nudge/move', {id: n.id, due_at: Math.max(n.due_at, Math.floor(Date.now()/1000)) + 3600}); haptic(); await reload(); }catch(e){ toast('Не получилось'); }
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    try{ await call('/api/nudge/delete', {id: +b.dataset.del}); ST.recent = ST.recent.filter(x => x.id !== +b.dataset.del); viewMain(); }catch(e){ toast('Не получилось'); }
+  });
+  const clr = document.getElementById('clr');
+  if(clr) clr.onclick = () => confirmBox('Очистить историю напоминаний?', async () => { try{ await call('/api/nudge/delete', {all:true}); await reload(); }catch(e){ toast('Не получилось'); } });
+  document.getElementById('en').onclick = () => prefs({enabled: !ST.prefs.enabled});
+  document.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => prefs({lead: +b.dataset.lead}));
+  document.querySelectorAll('[data-morning]').forEach(b => b.onclick = () => prefs({morning: +b.dataset.morning}));
+}
+
+async function test(text){
+  TEST_TEXT = String(text || '').trim();
+  if(!TEST_TEXT){ TEST = null; return viewMain(); }
+  try{ TEST = await call('/api/nudge/parse', {text: TEST_TEXT}); }catch(e){ TEST = null; toast('Сервер не ответил'); }
+  viewMain();
+}
+async function prefs(change){
+  haptic();
+  Object.assign(ST.prefs, change, change.enabled != null ? {enabled: change.enabled ? 1 : 0} : {});
+  viewMain();
+  try{ const r = await call('/api/nudge/prefs', change); ST.prefs = r.prefs; viewMain(); }catch(e){ toast('Не сохранилось'); }
+}
+async function reload(){ ST = await call('/api/nudge/state'); viewMain(); }
+
+async function start(){
+  if(!inTg) return viewNoTg();
+  if(!API) return viewApi();
+  $app.innerHTML = '<div class="spin" aria-label="Загрузка"></div>';
+  try{
+    ST = await call('/api/nudge/state');
+  }catch(err){
+    if(err.code === 'auth') return viewApi('Сервер не узнал вас. Nudge нужно открывать через того же бота, к которому подключён сервер.');
+    if(err.code === 'not_owner') return viewApi('Этот сервер принадлежит другому человеку. Попросите у него приглашение.');
+    if(err.status === 404) return viewApi('На сервере ещё нет Nudge. Обновите сервер: Cloudflare подтянет новую версию из GitHub за минуту.');
+    return viewApi('Сервер не отвечает. Проверьте адрес.');
+  }
+  // Сообщаем серверу часовой пояс телефона, чтобы «в 10» значило 10 по вашему времени.
+  if(MY_TZ && ST.prefs.tz !== MY_TZ){ try{ const r = await call('/api/nudge/prefs', {tz: MY_TZ}); ST.prefs = r.prefs; }catch(e){} }
+  viewMain();
+}
+
+/* ================= Тема и кнопка «назад» ================= */
+function applyTheme(){
+  const dark = inTg ? tg.colorScheme === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if(inTg && ver('6.1')){ try{ tg.setHeaderColor(bg); tg.setBackgroundColor(bg); if(ver('7.10')) tg.setBottomBarColor(bg); }catch(e){} }
+}
+if(tg){ try{ tg.ready(); tg.expand(); }catch(e){} }
+applyTheme();
+if(inTg){
+  tg.onEvent('themeChanged', applyTheme);
+  if(ver('6.1')){ tg.BackButton.show(); tg.BackButton.onClick(() => { location.href = '../'; }); }
+}
+start();
+</script>
+</body>
+</html>
