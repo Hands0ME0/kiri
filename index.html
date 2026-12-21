@@ -54,11 +54,17 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
     <div class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
   </a>
 
+  <a class="app" href="nudge/">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></div>
+    <div><div class="t">Nudge</div><div class="d">Написали в чате «договорились в 10», и бот напомнит вовремя</div></div>
+    <div class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
+  </a>
+
   <div class="soon">Скоро здесь появятся новые приложения</div>
 </main>
 <script>
 // Список приложений: ключ — то, что пишется в ссылке t.me/БОТ/app?startapp=КЛЮЧ, значение — папка.
-const APPS = { pocket: 'pocket/', echo: 'echo/' };
+const APPS = { pocket: 'pocket/', echo: 'echo/', nudge: 'nudge/' };
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData);
 function applyTheme(){
