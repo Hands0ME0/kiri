@@ -8,6 +8,7 @@
  *     и ставит напоминание. В чат с ботом приходит тихое сообщение «Напомню…» с кнопкой «Отменить».
  *  3. Раз в минуту Cloudflare будит сервер (Cron Trigger), и бот присылает напоминания, которым пора.
  *  4. Можно написать боту и напрямую: «напомни завтра в 9 позвонить в банк».
+ *  5. Готовое напоминание можно поправить сообщением боту: «за 50 минут», «на 20 минут раньше», «поставь на 13:30».
  *
  * Время понимается своими правилами, без нейросети: это быстро, бесплатно и предсказуемо.
  */
@@ -25,6 +26,8 @@ export const NUDGE_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS nudges_msg ON nudges (owner_id, chat_id, msg_id)`,
   `CREATE TABLE IF NOT EXISTS nudge_prefs (owner_id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1,
     lead INTEGER NOT NULL DEFAULT 15, tz TEXT, morning INTEGER NOT NULL DEFAULT 10)`,
+  // Какое сообщение бота про какое напоминание: чтобы на него можно было ответить «за 50 минут».
+  `CREATE TABLE IF NOT EXISTS nudge_msgs (owner_id INTEGER NOT NULL, message_id INTEGER NOT NULL, nudge_id INTEGER NOT NULL, PRIMARY KEY (owner_id, message_id))`,
 ];
 
 /* ================= Разбор времени ================= */
@@ -212,14 +215,84 @@ export function parseWhen(text, nowMs, tz, opts = {}) {
     else return null; // время в прошлом: «вчера в 10», «сегодня в 8» вечером
   }
   const phrase = [time && time.phrase, day && (rel ? rel.phrase : null)].filter(Boolean).join(' ');
-  return { at, hasTime, relative: false, phrase };
+  return { at, hasTime, relative: false, dayFixed, phrase };
+}
+
+/* ================= Разбор правок: «за 50 минут», «на 20 минут раньше» ================= */
+
+const NUM = '\\d{1,4}(?:[.,]5)?|полтора|полторы|' + Object.keys(NUM_WORDS).join('|');
+const MIN = '(?:минут[уы]?|мин|м)', HOUR = '(?:час(?:а|ов|ик)?|ч)';
+const UNIT = `(${MIN}|${HOUR}|дн(?:я|ей)|день|сутки|суток|недел[юиь])`;
+const num = w => (/^полтор/.test(w) ? 1.5 : NUM_WORDS[w] ?? parseFloat(w.replace(',', '.')));
+const unitMin = u => (/^м/.test(u) ? 1 : /^ч/.test(u) ? 60 : /^недел/.test(u) ? 10080 : 1440);
+// Слова, которые не меняют смысл правки. Если осталось что-то ещё, это уже не правка, а новое напоминание.
+const FILLER = new Set(('поставь поставить перестав переставь перенеси перенести перенесли сдвинь сдвинуть сдвинули отложи отложить измени исправь сделай напомни напоминай напомнить напоминание '
+  + 'мне меня давай лучше пожалуйста плиз чтобы чтоб можешь можно это его нужно надо хочу до встречи встречу встреча записи запись события начала примерно где-то где то ну а и не нет на за к по '
+  + 'например примеру всегда умолчанию обычно теперь заранее тогда там ок вот раньше пораньше позже попозже позднее время мало').split(' '));
+const tokens = t => t.split(/[^а-яa-z0-9#:-]+/).filter(x => /[а-яa-z0-9#]/.test(x));
+const fillerOnly = t => tokens(t).every(x => FILLER.has(x));
+
+/**
+ * Понимает правку времени. Возвращает null или
+ * { min, dir: 'lead' (за N до события) | 'earlier' | 'later', za, event (сдвинулась сама встреча), always, rem, only }.
+ */
+export function parseEdit(text) {
+  // «не за 15, а за 50 минут» — то, от чего отказались, убираем.
+  const s = lc(text).trim().replace(new RegExp(`(?<![а-я])не\\s+за\\s+(?:${NUM})\\s*(?:${UNIT})?${WE}`), ' ').trim();
+  if (!s || s.length > 1000) return null;
+  const dir = new RegExp(W + '(раньше|пораньше)' + WE).test(s) ? 'earlier' : new RegExp(W + '(позже|попозже|позднее)' + WE).test(s) ? 'later' : null;
+  // Прячем время на часах («в 14 часов 15 минут») и «через 2 часа»: это не «за сколько».
+  const hide = (t, re) => t.replace(new RegExp(re, 'g'), x => '#'.repeat(x.length));
+  let t = hide(s, `(?<![а-яa-z0-9])(?:в|к)\\s+(?:\\d{1,2}\\s*${HOUR}(?:\\s*\\d{1,2}\\s*${MIN})?|час)${WE}`);
+  t = hide(t, `(?<![а-яa-z0-9])через\\s+(?:(?:${NUM})\\s+)?(?:полчаса|${UNIT})${WE}`);
+  if (!dir) t = hide(t, `(?<![а-яa-z0-9])на\\s+\\d{1,2}\\s*${HOUR}${WE}`);
+
+  const B = '(?<![а-яa-z0-9:.,])';
+  let min = null, m;
+  if ((m = new RegExp(`${B}(?:(${NUM})\\s*)?${HOUR}\\s*(?:и\\s+)?(${NUM})\\s*${MIN}${WE}`).exec(t))) min = (m[1] ? num(m[1]) : 1) * 60 + num(m[2]);
+  else if ((m = new RegExp(`${B}(${NUM})\\s*${UNIT}${WE}`).exec(t))) min = num(m[1]) * unitMin(m[2]);
+  else if ((m = new RegExp(`${B}(минут|мин|часа|часов)\\s+(${NUM})${WE}`).exec(t))) min = num(m[2]) * unitMin(m[1]); // «за минут 50»
+  else if ((m = new RegExp(`${B}(полчаса|час|часик|день|сутки|неделю)${WE}`).exec(t))) min = m[1] === 'полчаса' ? 30 : unitMin(m[1]);
+  else if ((m = new RegExp(`${B}(\\d{1,3})(?![0-9:.,])${WE}`).exec(t))) {
+    // Просто число: «за 50», «на 20 раньше», «50». Без «за» маленькое число может быть часом («на 18»).
+    const za = /(^|[^а-я])за\s*$/.test(t.slice(0, m.index));
+    const rest = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length);
+    if (/(^|[^а-я])в\s*$/.test(t.slice(0, m.index)) || !fillerOnly(rest) || !(za || dir || +m[1] > 23)) return null;
+    min = +m[1];
+  }
+  if (!(min > 0) || min > 30 * 1440) return null;
+  min = Math.round(min);
+  const za = /(^|[^а-я])за\s*$/.test(t.slice(0, m.index)) || /(^|[^а-я])за\s+$/.test(t.slice(0, m.index + 1));
+  const cutOut = x => x.slice(0, m.index) + ' ' + x.slice(m.index + m[0].length);
+  const push = /перенес|сдвин|отложи/.test(s);
+  return {
+    min, za, dir: za ? 'lead' : dir || (push ? 'later' : 'lead'),
+    event: !za && /перенесли|сдвинули/.test(s),
+    always: new RegExp(W + '(всегда|обычно|по умолчанию)' + WE).test(s),
+    rem: cutOut(s), only: fillerOnly(cutOut(t)),
+  };
+}
+
+// Новое напоминание: время события и, если сказано, за сколько напомнить («запись в 14:15, напомни за 50 минут»).
+function readNew(text, prefs, strict) {
+  const opts = { strict, morning: prefs.morning };
+  const ed = !strict || /напомн/i.test(text) ? parseEdit(text) : null;
+  if (ed && ed.za) {
+    const p = parseWhen(ed.rem, Date.now(), prefs.tz, opts);
+    if (p) return { p, lead: ed.min };
+  }
+  const p = parseWhen(text, Date.now(), prefs.tz, opts);
+  return p ? { p } : null;
 }
 
 /* Когда присылать: к встрече с точным временем — заранее (за lead минут), остальное — ровно в срок. */
-function dueFor(p, prefs, explicit, nowMs) {
-  if (!p.hasTime || p.relative || explicit || !prefs.lead) return p.at;
-  const due = p.at - prefs.lead * 60000;
-  return due > nowMs + 60000 ? due : p.at;
+function dueFor(p, prefs, explicit, nowMs, lead) {
+  const want = lead ?? (!p.hasTime || p.relative || explicit ? 0 : prefs.lead);
+  // Если до встречи осталось меньше, чем просили, берём ближайшее, что ещё успеваем.
+  for (const l of [want, ...[30, 15, 10, 5].filter(x => x < want)]) {
+    if (l && p.at - l * 60000 > nowMs + 60000) return p.at - l * 60000;
+  }
+  return p.at;
 }
 
 /* ================= Подписи ================= */
@@ -243,6 +316,21 @@ function inLabel(ms, nowMs) {
   return '';
 }
 
+export function durLabel(min) {
+  if (min < 60) return `${min} мин`;
+  if (min % 1440 === 0) return `${min / 1440} дн`;
+  const h = Math.floor(min / 60), r = min % 60;
+  return min === 60 ? 'час' : `${h} ч${r ? ' ' + r + ' мин' : ''}`;
+}
+// «сегодня в 13:25, за 50 мин до 14:15»
+function dueLabel(row, tz, nowMs = Date.now()) {
+  const due = whenLabel(row.due_at * 1000, tz, nowMs), ev = whenLabel(row.event_at * 1000, tz, nowMs);
+  const lead = Math.round((row.event_at - row.due_at) / 60);
+  if (lead <= 0) return due;
+  const [dDay] = due.split(' в '), [eDay, eTime] = ev.split(' в ');
+  return `${due}, за ${durLabel(lead)} до ${dDay === eDay ? eTime : eDay + ', ' + eTime}`;
+}
+
 /* ================= Настройки ================= */
 
 async function getPrefs(env, owner) {
@@ -250,11 +338,17 @@ async function getPrefs(env, owner) {
   return { ...DEFAULTS, ...(r || {}), tz: (r && r.tz) || DEFAULTS.tz };
 }
 
+async function savePrefs(env, owner, p) {
+  await env.DB.prepare(`INSERT INTO nudge_prefs (owner_id, enabled, lead, tz, morning) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(owner_id) DO UPDATE SET enabled = excluded.enabled, lead = excluded.lead, tz = excluded.tz, morning = excluded.morning`)
+    .bind(owner, p.enabled, p.lead, p.tz, p.morning).run();
+}
+
 /* ================= Создание напоминаний ================= */
 
-async function create(env, h, owner, prefs, { chatId, chatName, msgId, text, source, p, explicit }) {
+async function create(env, h, owner, prefs, { chatId, chatName, msgId, text, source, p, lead, explicit }) {
   const nowMs = Date.now();
-  const due = dueFor(p, prefs, explicit, nowMs);
+  const due = dueFor(p, prefs, explicit, nowMs, lead);
   if (p.at - nowMs < 2 * 60000 && !p.relative) return null; // событие через минуту — напоминать поздно
   const r = await env.DB.prepare(`INSERT INTO nudges (owner_id, chat_id, chat_name, msg_id, text, event_at, due_at, has_time, source, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
@@ -263,17 +357,80 @@ async function create(env, h, owner, prefs, { chatId, chatName, msgId, text, sou
   const sent = await h.tg(env, 'sendMessage', {
     chat_id: owner, parse_mode: 'HTML', disable_notification: true,
     text: noticeText(row, prefs.tz),
-    reply_markup: { inline_keyboard: [[{ text: 'Отменить', callback_data: `nz:x:${r.id}` }, { text: 'Позже на час', callback_data: `nz:p:${r.id}` }]] },
+    reply_markup: noticeKb(row),
   });
-  if (sent && sent.ok) await env.DB.prepare('UPDATE nudges SET notice_id = ? WHERE id = ?').bind(sent.result.message_id, r.id).run();
+  if (sent && sent.ok) {
+    await env.DB.prepare('UPDATE nudges SET notice_id = ? WHERE id = ?').bind(sent.result.message_id, r.id).run();
+    await remember(env, owner, sent, r.id);
+  }
   return row;
 }
 
-function noticeText(row, tz, nowMs = Date.now()) {
-  const ev = row.event_at * 1000, due = row.due_at * 1000;
-  const whenStr = whenLabel(due, tz, nowMs);
-  const evStr = row.has_time && due !== ev ? ` (встреча в ${whenLabel(ev, tz, nowMs).replace(/^.* в /, '')})` : '';
-  return `<b>Напомню</b>${row.chat_name ? ' · ' + esc(row.chat_name) : ''}\n${whenStr}${evStr}` + quote(row.text);
+async function remember(env, owner, sent, nudgeId) {
+  if (!sent || !sent.ok || !sent.result || !sent.result.message_id) return;
+  await env.DB.prepare('INSERT OR REPLACE INTO nudge_msgs (owner_id, message_id, nudge_id) VALUES (?, ?, ?)').bind(owner, sent.result.message_id, nudgeId).run();
+}
+
+function noticeText(row, tz) {
+  return `<b>Напомню</b>${row.chat_name ? ' · ' + esc(row.chat_name) : ''}\n${dueLabel(row, tz)}` + quote(row.text)
+    + '\n<i>Изменить: ответьте «за 50 минут» или «в 13:30».</i>';
+}
+function noticeKb(row) {
+  const nowS = Math.floor(Date.now() / 1000), cur = Math.round((row.event_at - row.due_at) / 60);
+  const leads = [30, 40, 50, 60].filter(l => l !== cur && row.event_at - l * 60 > nowS + 60);
+  const kb = [[{ text: 'Отменить', callback_data: `nz:x:${row.id}` }, { text: 'Позже на час', callback_data: `nz:p:${row.id}` }]];
+  if (leads.length) kb.unshift(leads.map(l => ({ text: `За ${durLabel(l)}`, callback_data: `nz:l${l}:${row.id}` })));
+  return { inline_keyboard: kb };
+}
+
+/* ===== Правка готового напоминания ===== */
+
+// ch: { lead } — за сколько до события, { shift } — сдвинуть напоминание, { move } — сдвинулась сама встреча, { at } — точное время.
+// Возвращает { ok, row } или { ok: false, error } с понятным объяснением; тогда напоминание не меняется.
+async function applyChange(env, h, owner, row, ch, prefs) {
+  const nowS = Math.floor(Date.now() / 1000), pending = row.status === 'pending';
+  const clock = sec => whenLabel(sec * 1000, prefs.tz, Date.now());
+  const kept = pending ? ` Оставил как было: ${clock(row.due_at)}.` : '';
+  let due = row.due_at, ev = row.event_at;
+  if (ch.lead != null) {
+    if (ev <= nowS) return { ok: false, error: `Время события уже прошло: ${clock(ev)}.` };
+    due = ev - ch.lead * 60;
+    if (due <= nowS) return { ok: false, error: `За ${durLabel(ch.lead)} уже не успеть: осталось ${durLabel(Math.max(1, Math.round((ev - nowS) / 60)))}.${kept}` };
+  } else if (ch.move != null) {
+    ev += ch.move * 60; due += ch.move * 60;
+  } else if (ch.shift != null) {
+    // Напоминание уже пришло — «на 30 минут позже» считаем от текущего момента.
+    due = !pending && ch.shift > 0 ? nowS + ch.shift * 60 : due + ch.shift * 60;
+    if (pending && row.due_at <= ev && due > ev) return { ok: false, error: `Тогда напоминание придёт позже самого события (${clock(ev)}).${kept} Если сдвинулась сама встреча, напишите «встречу перенесли на ${durLabel(ch.shift)}».` };
+  } else {
+    due = Math.floor(ch.at / 1000);
+    if (due > ev) ev = due;
+  }
+  if (due <= nowS) return { ok: false, error: `Это время уже прошло: ${clock(due)}.${kept}` };
+  await env.DB.prepare(`UPDATE nudges SET due_at = ?, event_at = ?, status = 'pending', sent_at = NULL WHERE id = ?`).bind(due, ev, row.id).run();
+  const upd = { ...row, due_at: due, event_at: ev, status: 'pending' };
+  if (row.notice_id) await h.tg(env, 'editMessageText', { chat_id: owner, message_id: row.notice_id, parse_mode: 'HTML', text: noticeText(upd, prefs.tz), reply_markup: noticeKb(upd) });
+  return { ok: true, row: upd };
+}
+
+// Время из ответа («в 13:30») относится к дню самого события, если другой день не назван.
+function anchorToEvent(p, row, tz) {
+  if (p.relative || p.dayFixed || !p.hasTime) return p.at;
+  const t = local(p.at, tz), e = local(row.event_at * 1000, tz), ev = row.event_at * 1000;
+  const at = h => fromLocal(e.y, e.mo, e.d, h, t.mi, tz);
+  const variants = [at(t.h), ...(t.h >= 12 ? [at(t.h - 12)] : [])].filter(x => x > Date.now());
+  return variants.find(x => x <= ev) ?? variants[0] ?? p.at;
+}
+
+async function findByMessage(env, owner, messageId) {
+  return env.DB.prepare(`SELECT * FROM nudges WHERE owner_id = ?1 AND (notice_id = ?2 OR id = (SELECT nudge_id FROM nudge_msgs WHERE owner_id = ?1 AND message_id = ?2)) LIMIT 1`)
+    .bind(owner, messageId).first();
+}
+// Без ответа на сообщение правим то напоминание, о котором бот писал последним.
+async function findLatest(env, owner) {
+  return env.DB.prepare(`SELECT n.*, MAX(COALESCE(n.notice_id, 0), COALESCE((SELECT MAX(message_id) FROM nudge_msgs m WHERE m.owner_id = n.owner_id AND m.nudge_id = n.id), 0)) AS last_msg
+      FROM nudges n WHERE n.owner_id = ? AND (n.status = 'pending' OR (n.status = 'sent' AND n.sent_at > ?)) ORDER BY last_msg DESC, n.id DESC LIMIT 1`)
+    .bind(owner, Math.floor(Date.now() / 1000) - 12 * 3600).first();
 }
 
 /* ===== Ваше сообщение в личном чате ===== */
@@ -283,11 +440,11 @@ export async function nudgeOnOwnMessage(env, h, owner, m) {
   if (!text || text.length > 1000) return;
   const prefs = await getPrefs(env, owner);
   if (!prefs.enabled) return;
-  const p = parseWhen(text, Date.now(), prefs.tz, { strict: true, morning: prefs.morning });
-  if (!p) return;
+  const r = readNew(text, prefs, true);
+  if (!r) return;
   const dup = await env.DB.prepare(`SELECT id FROM nudges WHERE owner_id = ? AND chat_id = ? AND msg_id = ?`).bind(owner, m.chat.id, m.message_id).first();
   if (dup) return;
-  await create(env, h, owner, prefs, { chatId: m.chat.id, chatName: h.chatName(m.chat), msgId: m.message_id, text, source: 'chat', p, explicit: /напомн/i.test(text) });
+  await create(env, h, owner, prefs, { chatId: m.chat.id, chatName: h.chatName(m.chat), msgId: m.message_id, text, source: 'chat', ...r, explicit: /напомн/i.test(text) });
 }
 
 /* ===== Вы изменили своё сообщение: «в 10» → «в 11» ===== */
@@ -297,19 +454,22 @@ export async function nudgeOnOwnEdit(env, h, owner, m) {
   const row = await env.DB.prepare(`SELECT * FROM nudges WHERE owner_id = ? AND chat_id = ? AND msg_id = ? AND status = 'pending'`).bind(owner, m.chat.id, m.message_id).first();
   if (!row) return nudgeOnOwnMessage(env, h, owner, m);
   const prefs = await getPrefs(env, owner);
-  const p = parseWhen(text, Date.now(), prefs.tz, { strict: true, morning: prefs.morning });
-  if (!p) {
+  const r = readNew(text, prefs, true);
+  if (!r) {
     await env.DB.prepare(`UPDATE nudges SET status = 'cancelled' WHERE id = ?`).bind(row.id).run();
     if (row.notice_id) await h.tg(env, 'editMessageText', { chat_id: owner, message_id: row.notice_id, parse_mode: 'HTML', text: `<b>Отменено</b>: сообщение изменили, времени в нём больше нет.` + quote(text) });
     return;
   }
-  const due = dueFor(p, prefs, /напомн/i.test(text), Date.now());
+  const p = r.p;
+  // Если вы уже выбрали «за 50 минут», после правки сообщения это сохраняется.
+  const chosen = row.has_time && p.hasTime && !p.relative && row.event_at > row.due_at ? Math.round((row.event_at - row.due_at) / 60) : undefined;
+  const due = dueFor(p, prefs, /напомн/i.test(text), Date.now(), r.lead ?? chosen);
   await env.DB.prepare(`UPDATE nudges SET text = ?, event_at = ?, due_at = ?, has_time = ? WHERE id = ?`)
     .bind(text.slice(0, 2000), Math.floor(p.at / 1000), Math.floor(due / 1000), p.hasTime ? 1 : 0, row.id).run();
   const upd = { ...row, text, event_at: Math.floor(p.at / 1000), due_at: Math.floor(due / 1000), has_time: p.hasTime ? 1 : 0 };
   if (row.notice_id) await h.tg(env, 'editMessageText', {
     chat_id: owner, message_id: row.notice_id, parse_mode: 'HTML', text: noticeText(upd, prefs.tz).replace('<b>Напомню</b>', '<b>Напомню</b> (время изменено)'),
-    reply_markup: { inline_keyboard: [[{ text: 'Отменить', callback_data: `nz:x:${row.id}` }, { text: 'Позже на час', callback_data: `nz:p:${row.id}` }]] },
+    reply_markup: noticeKb(upd),
   });
 }
 
@@ -334,10 +494,43 @@ export async function nudgeOnBotChat(env, h, owner, m) {
   const text = m.text || '';
   if (text.startsWith('/')) return false;
   const prefs = await getPrefs(env, owner);
-  const p = parseWhen(text, Date.now(), prefs.tz, { morning: prefs.morning });
-  if (!p) return false;
-  const row = await create(env, h, owner, prefs, { chatId: null, chatName: null, msgId: null, text, source: 'bot', p, explicit: true });
-  if (!row) await h.tg(env, 'sendMessage', { chat_id: owner, text: 'Это уже прямо сейчас, напоминать поздно.' });
+  const say = async (t, nudgeId) => {
+    const sent = await h.tg(env, 'sendMessage', { chat_id: owner, parse_mode: 'HTML', disable_notification: true, text: t });
+    if (nudgeId) await remember(env, owner, sent, nudgeId);
+    return true;
+  };
+  const change = async (row, ch) => {
+    const r = await applyChange(env, h, owner, row, ch, prefs);
+    const who = row.chat_name ? ' · ' + esc(row.chat_name) : '';
+    return say(r.ok ? `<b>Изменил</b>${who}\nНапомню ${dueLabel(r.row, prefs.tz)}` + quote(row.text) : esc(r.error) + quote(row.text), row.id);
+  };
+
+  // Правка: ответ на сообщение бота или просто «за 50 минут» — тогда правим последнее напоминание.
+  const ref = m.reply_to_message ? await findByMessage(env, owner, m.reply_to_message.message_id) : null;
+  const ed = parseEdit(text);
+  if (ed && ed.always && ed.only && ed.dir === 'lead') {
+    if (ed.min > 1440) return say('По умолчанию можно напоминать не раньше чем за сутки.');
+    await savePrefs(env, owner, { ...prefs, lead: ed.min });
+    return say(`Запомнил: о новых встречах буду напоминать за ${durLabel(ed.min)}. Уже поставленные напоминания не изменились.`);
+  }
+  if (ed && (ed.only || ref)) {
+    const row = ref || await findLatest(env, owner);
+    if (!row) return say('Сейчас нет напоминаний, которые можно изменить.');
+    return change(row, ed.dir === 'lead' ? { lead: ed.min } : ed.event ? { move: ed.dir === 'earlier' ? -ed.min : ed.min } : { shift: ed.dir === 'earlier' ? -ed.min : ed.min });
+  }
+  if (ref) {
+    const p = parseWhen(text, Date.now(), prefs.tz, { morning: prefs.morning });
+    return p ? change(ref, { at: anchorToEvent(p, ref, prefs.tz) }) : say('Не понял, на когда переставить. Напишите, например, «за 50 минут», «на 20 минут раньше» или «в 13:30».', ref.id);
+  }
+  const r = readNew(text, prefs, false);
+  if (!r) return false;
+  // «Поставь на 13:30» без других слов — тоже правка последнего напоминания.
+  if (/постав|перестав|перенес|сдвин|измени|исправ|лучше/.test(lc(text)) && fillerOnly(lc(text).replace(r.p.phrase, ' ').replace(/послезавтра|завтра|сегодня/g, ' '))) {
+    const row = await findLatest(env, owner);
+    if (row) return change(row, { at: anchorToEvent(r.p, row, prefs.tz) });
+  }
+  const row = await create(env, h, owner, prefs, { chatId: null, chatName: null, msgId: null, text, source: 'bot', ...r, explicit: true });
+  if (!row) await say('Это уже прямо сейчас, напоминать поздно.');
   return true;
 }
 
@@ -363,8 +556,12 @@ export async function nudgeCallback(env, h, cq) {
     // «Позже на час» до срабатывания: сдвигаем и время напоминания, и время встречи.
     await env.DB.prepare(`UPDATE nudges SET due_at = due_at + 3600, event_at = event_at + 3600, status = 'pending' WHERE id = ?`).bind(row.id).run();
     const upd = { ...row, due_at: row.due_at + 3600, event_at: row.event_at + 3600 };
-    await edit(noticeText(upd, prefs.tz), [[{ text: 'Отменить', callback_data: `nz:x:${row.id}` }, { text: 'Позже на час', callback_data: `nz:p:${row.id}` }]]);
+    await edit(noticeText(upd, prefs.tz), noticeKb(upd).inline_keyboard);
     await answer('Сдвинул на час');
+  } else if (/^l\d+$/.test(act)) {
+    // «За 50 мин»: сообщение обновит applyChange.
+    const r = await applyChange(env, h, cq.from.id, row, { lead: +act.slice(1) }, prefs);
+    await answer(r.ok ? `Напомню ${dueLabel(r.row, prefs.tz)}` : r.error.slice(0, 190));
   } else if (act === 's10' || act === 's60' || act === 'stm') {
     // Отложить уже пришедшее напоминание.
     let due = nowS + (act === 's10' ? 600 : 3600);
@@ -401,10 +598,14 @@ export async function nudgeTick(env, h) {
         [{ text: 'Готово', callback_data: `nz:d:${r.id}` }],
       ] },
     });
+    await remember(env, r.owner_id, res, r.id);
     await env.DB.prepare(`UPDATE nudges SET status = ?, sent_at = ? WHERE id = ?`).bind(res && res.ok ? 'sent' : 'failed', nowS, r.id).run();
   }
   // Старую историю чистим.
-  if (Math.random() < 0.05) await env.DB.prepare(`DELETE FROM nudges WHERE status != 'pending' AND due_at < ?`).bind(nowS - 30 * 86400).run();
+  if (Math.random() < 0.05) {
+    await env.DB.prepare(`DELETE FROM nudges WHERE status != 'pending' AND due_at < ?`).bind(nowS - 30 * 86400).run();
+    await env.DB.prepare(`DELETE FROM nudge_msgs WHERE nudge_id NOT IN (SELECT id FROM nudges)`).run();
+  }
 }
 
 /* ================= API для страницы Kiri → Nudge ================= */
@@ -428,31 +629,28 @@ export async function nudgeApi(req, url, env, h, user) {
     const cur = await getPrefs(env, owner);
     const next = {
       enabled: body.enabled == null ? cur.enabled : body.enabled ? 1 : 0,
-      lead: [0, 5, 10, 15, 30, 60].includes(body.lead) ? body.lead : cur.lead,
+      lead: Number.isInteger(body.lead) && body.lead >= 0 && body.lead <= 1440 ? body.lead : cur.lead,
       tz: typeof body.tz === 'string' && validTz(body.tz) ? body.tz : cur.tz,
       morning: Number.isInteger(body.morning) && body.morning >= 5 && body.morning <= 12 ? body.morning : cur.morning,
     };
-    await env.DB.prepare(`INSERT INTO nudge_prefs (owner_id, enabled, lead, tz, morning) VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(owner_id) DO UPDATE SET enabled = excluded.enabled, lead = excluded.lead, tz = excluded.tz, morning = excluded.morning`)
-      .bind(owner, next.enabled, next.lead, next.tz, next.morning).run();
+    await savePrefs(env, owner, next);
     return h.json({ ok: true, prefs: next });
   }
   if (path === '/api/nudge/parse' && req.method === 'POST') {
     // Проверка фразы со страницы: как Nudge поймёт сообщение в чате.
     const prefs = await getPrefs(env, owner);
     const text = String(body.text || '').slice(0, 1000);
-    const strict = parseWhen(text, Date.now(), prefs.tz, { strict: true, morning: prefs.morning });
-    const loose = strict || parseWhen(text, Date.now(), prefs.tz, { morning: prefs.morning });
-    if (!loose) return h.json({ ok: false });
-    const due = dueFor(loose, prefs, /напомн/i.test(text), Date.now());
-    return h.json({ ok: true, inChat: !!strict, event: whenLabel(loose.at, prefs.tz, Date.now()), due: whenLabel(due, prefs.tz, Date.now()), hasTime: loose.hasTime, early: due !== loose.at });
+    const strict = readNew(text, prefs, true), r = strict || readNew(text, prefs, false);
+    if (!r) return h.json({ ok: false });
+    const at = r.p.at, due = dueFor(r.p, prefs, /напомн/i.test(text), Date.now(), r.lead);
+    return h.json({ ok: true, inChat: !!strict, event: whenLabel(at, prefs.tz, Date.now()), due: whenLabel(due, prefs.tz, Date.now()), hasTime: r.p.hasTime, early: due !== at });
   }
   if (path === '/api/nudge/add' && req.method === 'POST') {
     const prefs = await getPrefs(env, owner);
     const text = String(body.text || '').slice(0, 1000);
-    const p = parseWhen(text, Date.now(), prefs.tz, { morning: prefs.morning });
-    if (!p) return h.json({ error: 'no_time' }, 400);
-    const row = await create(env, h, owner, prefs, { text, source: 'app', p, explicit: true });
+    const r = readNew(text, prefs, false);
+    if (!r) return h.json({ error: 'no_time' }, 400);
+    const row = await create(env, h, owner, prefs, { text, source: 'app', ...r, explicit: /напомн/i.test(text) });
     if (!row) return h.json({ error: 'too_soon' }, 400);
     return h.json({ ok: true });
   }
@@ -462,6 +660,14 @@ export async function nudgeApi(req, url, env, h, user) {
     await env.DB.prepare(`UPDATE nudges SET status = 'cancelled' WHERE id = ?`).bind(r.id).run();
     if (r.notice_id && r.status === 'pending') await h.tg(env, 'editMessageText', { chat_id: owner, message_id: r.notice_id, parse_mode: 'HTML', text: `<b>Отменено</b>${r.chat_name ? ' · ' + esc(r.chat_name) : ''}` + quote(r.text) });
     return h.json({ ok: true });
+  }
+  if (path === '/api/nudge/lead' && req.method === 'POST') {
+    const min = body.minutes;
+    if (!Number.isInteger(min) || min < 0 || min > 30 * 1440) return h.json({ error: 'bad_lead' }, 400);
+    const row = await env.DB.prepare(`SELECT * FROM nudges WHERE id = ? AND owner_id = ? AND status = 'pending'`).bind(body.id, owner).first();
+    if (!row) return h.json({ error: 'not_found' }, 404);
+    const r = await applyChange(env, h, owner, row, { lead: min }, await getPrefs(env, owner));
+    return h.json(r.ok ? { ok: true } : { ok: false, message: r.error });
   }
   if (path === '/api/nudge/move' && req.method === 'POST') {
     const due = Math.floor(Number(body.due_at));
